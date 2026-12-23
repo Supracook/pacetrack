@@ -10,13 +10,16 @@
 @font-face{font-family:Inter;font-weight:800;src:url(/fonts/inter_bold.ttf)}
 :root{color-scheme:dark;--bg:#111116;--card:#000;--line:#33333a;--grey:#58585a;--mute:#99999c;--dim:#59595e;--late:#ff6a5e;--ok:#54a82c}
 *{box-sizing:border-box}
-body{margin:0;padding:24px;background:var(--bg);color:#fff;font:400 14px/17px Inter,system-ui,sans-serif;letter-spacing:-.005em}
+body{margin:0;padding:24px;background:var(--bg);color:#fff;font:400 14px/17px Inter,system-ui,sans-serif;letter-spacing:-.006em}
+.d,.sub,.info,.who,small,.f>span,.lb{letter-spacing:.002em}.d small{letter-spacing:.01em}
 button,input,textarea,select{font:inherit;letter-spacing:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none;padding:0;text-align:left}
 :focus,:focus-visible{outline:0}
 [hidden]{display:none!important}
 
 .bar{background:var(--card);border-radius:8px;padding:24px;display:flex;justify-content:space-between;align-items:center;gap:16px 40px;flex-wrap:wrap}
+.bar{position:sticky;top:12px;z-index:2;transition:background-color .2s,box-shadow .2s}
+.bar.over{background:rgb(0 0 0/.66);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);box-shadow:inset 0 1px 0 rgb(255 255 255/.08),0 10px 30px rgb(0 0 0/.45)}
 .logo{display:flex;align-items:center;height:17px}
 .logo svg{display:block;overflow:visible}
 nav{display:flex;gap:16px 40px;flex-wrap:wrap}
@@ -65,35 +68,45 @@ button.seg:not(.on):hover{background:var(--grey)}
 #tip small{display:block;font-size:12px;line-height:15px;font-weight:400;color:var(--mute);margin-top:4px}
 
 dialog{width:min(520px,calc(100vw - 24px));max-width:none;max-height:calc(100dvh - 48px);padding:0;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:#fff;overflow:hidden auto;scrollbar-width:thin;scrollbar-color:var(--grey) transparent}
-dialog::backdrop{background:rgb(17 17 22/.12);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
-dialog,dialog::backdrop{opacity:0;transition:opacity .2s ease,transform .2s cubic-bezier(.2,.8,.2,1),overlay .2s allow-discrete,display .2s allow-discrete}
-dialog{transform:translateY(8px) scale(.985)}
-dialog[open],dialog[open]::backdrop{opacity:1;transform:none}
-@starting-style{dialog[open],dialog[open]::backdrop{opacity:0}dialog[open]{transform:translateY(8px) scale(.985)}}
-.b,.x,.ic,nav button,.res,.icons button,.pal button,input[type=checkbox]{transition:background-color .15s,color .15s,border-color .15s,box-shadow .15s,transform .15s}
-.b:active,.x:active,.big:active,.icons button:active,.pal button:active{transform:scale(.96)}
-#list.in .row{animation:up .35s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(var(--i)*35ms)}
-#list.in .seg.on{animation:fill .45s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(var(--i)*35ms + var(--j)*50ms + 80ms)}
-.seg.fresh{animation:fill .45s cubic-bezier(.2,.8,.2,1)}
+dialog::backdrop{background:none}
+dialog.leaving{display:block;position:fixed;inset:0;margin:auto;height:fit-content;z-index:4;pointer-events:none}
+#scrim{position:fixed;inset:0;z-index:3;pointer-events:none}
+.grab{position:absolute;inset:0 56px auto 0;height:22px;z-index:1;cursor:grab;touch-action:none}
+.grab:active{cursor:grabbing}
+.b,.x,.ic,nav button,.res,.icons button,.pal button,input[type=checkbox]{transition:background-color .15s,color .15s,border-color .15s,box-shadow .15s,transform .1s ease-out}
+.b:active,.x:active,.ic:active,.res:active,.big:active,.icons button:active,.pal button:active{transform:scale(.97)}
+.row:active{background:#0d0d11}.mh:active{background:#08080b;border-radius:8px}
+.lift{z-index:2;position:relative;box-shadow:0 12px 32px rgb(0 0 0/.6),0 0 0 1px var(--line);cursor:grabbing}
+.lift *{cursor:grabbing!important}
+body.dragging{user-select:none;-webkit-user-select:none}
+#list.in .row{animation:up var(--st,.4s) var(--sp,ease-out) backwards;animation-delay:calc(var(--i)*35ms)}
+#list.in .seg.on{animation:fill var(--st,.4s) var(--sp,ease-out) backwards;animation-delay:calc(var(--i)*35ms + var(--j)*50ms + 80ms)}
+.seg.fresh{animation:fill var(--st,.4s) var(--sp,ease-out)}
 .seg.on{transform-origin:left}
-.swap{animation:up .22s ease-out}
+.swap{animation:up var(--st,.4s) var(--sp,ease-out)}
 .pop{animation:pop .25s ease-out}
 #tip:not([hidden]){animation:fade .12s ease-out}
-#toast:not([hidden]){animation:toast .25s cubic-bezier(.2,.8,.2,1)}
+#toast:not([hidden]){animation:toast var(--st,.4s) var(--sp,ease-out)}
 @keyframes up{from{opacity:0;transform:translateY(6px)}}
 @keyframes fill{from{transform:scaleX(0)}}
 @keyframes pop{40%{transform:scale(1.12)}}
 @keyframes fade{from{opacity:0}}
 @keyframes toast{from{opacity:0;transform:translate(-50%,10px)}}
-@media(prefers-reduced-motion:reduce){*,*::before,*::after,::backdrop{animation:none!important;transition:none!important}}
+@media(prefers-reduced-motion:reduce){ /* gentler, not absent: only short fades remain */
+  *,*::before,*::after{animation-name:none!important;transition-property:color,background-color,border-color,opacity!important}
+  #list.in .row,.swap,#toast:not([hidden]),#tip:not([hidden]){animation:fade .2s ease!important}
+  .b:active,.x:active,.ic:active,.res:active,.big:active,.icons button:active,.pal button:active{transform:none}
+}
+@media(prefers-reduced-transparency:reduce){.bar.over{background:#000;-webkit-backdrop-filter:none;backdrop-filter:none}}
+@media(prefers-contrast:more){:root{--dim:#a0a0a6;--mute:#c8c8cc;--line:#8a8a90}.row,.bar{outline:1px solid var(--line)}.seg{background:#3a3a40}}
 .m{padding:24px}
-.m h2{font:500 18px/22px Inter,system-ui,sans-serif;letter-spacing:-.005em;margin:0 32px 0 0;overflow-wrap:anywhere}
+.m h2{font:500 18px/22px Inter,system-ui,sans-serif;letter-spacing:-.014em;margin:0 32px 0 0;overflow-wrap:anywhere}
 .m p{margin:12px 0 0;color:#cfcfd1;overflow-wrap:anywhere}
 .x{position:absolute;top:20px;right:20px;width:30px;height:30px;border-radius:8px;display:grid;place-items:center;color:var(--mute);z-index:2}
 .x:hover{background:var(--grey);color:#fff}
 /* title and description are typed straight into the header */
 .m .bare{display:block;width:calc(100% - 28px);border:0;border-radius:4px;background:none;padding:0;resize:none;min-height:0}
-.m .bare.t{font-weight:500;font-size:18px;line-height:22px;height:22px}
+.m .bare.t{font-weight:500;letter-spacing:-.014em;font-size:18px;line-height:22px;height:22px}
 .m .bare.g{margin-top:6px;color:#cfcfd1;width:100%}
 .hd{display:flex;gap:16px;align-items:flex-start}
 .hd>div{flex:1;min-width:0;padding-top:9px}
@@ -109,7 +122,7 @@ dialog[open],dialog[open]::backdrop{opacity:1;transform:none}
 .ms{display:grid;gap:8px;margin-top:24px}
 .mi{background:var(--card);border-radius:8px}
 .mh{display:flex;align-items:center;gap:16px;padding:0 24px;min-height:85px}
-.mt{flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:16px;align-self:stretch;font-weight:500;font-size:16px;line-height:20px;overflow-wrap:anywhere;border-radius:8px}
+.mt{letter-spacing:-.011em;flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:16px;align-self:stretch;font-weight:500;font-size:16px;line-height:20px;overflow-wrap:anywhere;border-radius:8px}
 .mt span{min-width:0}
 .mt small{display:block;font-size:12px;line-height:15px;font-weight:400;color:var(--mute);margin-top:4px}
 .mt svg{flex:none;transition:transform .15s}
@@ -172,6 +185,7 @@ input[type=date].unset:not(:focus){color:#7d7d82}
 <div id="days"></div>
 <main id="list"></main>
 <div id="tip" hidden></div>
+<div id="scrim" hidden></div>
 <dialog id="dlg"></dialog>
 <div id="toast" role="status" hidden><span></span><button></button></div>
 <script>
@@ -292,6 +306,7 @@ function rowHTML(p,i0){
 let seen=null,listed=''; // what was already on screen, so that only changes are animated
 const calm=matchMedia('(prefers-reduced-motion:reduce)');
 function main(){
+  if(held)return;
   TIP.hidden=true;
   $('#nav').innerHTML=Object.entries(STATUS).map(([k,v])=>`<button data-tab="${k}" ${tab===k?'aria-current="page"':''}>${v}</button>`).join('')+'<button data-v="account">Account</button>';
   const t=today(),w=$('#days').clientWidth-(innerWidth>760?48:24),cnt=Math.max(7,Math.min(40,Math.floor((w+14)/40)));
@@ -319,6 +334,133 @@ function tip(el){
 }
 for(const ev of['mouseover','focusin'])document.addEventListener(ev,e=>{const el=e.target.closest?.('button.seg,button.d');tip(el&&(ev==='mouseover'||el.matches(':focus-visible'))?el:null)});
 addEventListener('scroll',()=>tip(null),true);
+
+/* ---------- Motion ---------- */
+// A spring has no fixed length: it starts from the value on screen, keeps its speed, and can be re-aimed at any moment.
+class Spring{
+  constructor(x,apply){this.x=this.to=x;this.v=0;this.apply=apply}
+  set(x){this.stop();this.x=this.to=x;this.v=0;this.apply(x)}
+  stop(){cancelAnimationFrame(this.f);this.f=0}
+  go(to,{v=this.v,response=.35,damping=1,eps=.4,done}={}){
+    this.stop();this.to=to;this.v=v;
+    const w=2*Math.PI/response,end=()=>{this.set(to);done?.()};
+    if(calm.matches||document.hidden)return end();
+    let last=performance.now();
+    const tick=now=>{
+      let dt=Math.min(.064,Math.max(0,(now-last)/1000));last=now;
+      for(;dt>0;dt-=.002){const h=Math.min(dt,.002);this.v+=(w*w*(to-this.x)-2*damping*w*this.v)*h;this.x+=this.v*h}
+      if(Math.abs(to-this.x)<eps&&Math.abs(this.v)<eps*12||document.hidden)return end();
+      this.apply(this.x);this.f=requestAnimationFrame(tick);
+    };
+    this.f=requestAnimationFrame(tick);
+  }
+}
+const project=(v,d=.998)=>v/1000*d/(1-d); // where a flick would come to rest
+const rubber=(o,size)=>o*size*.55/(size+.55*Math.abs(o));
+// the same critically damped curve for CSS and layout changes
+const CURVE='linear('+Array.from({length:25},(_,i)=>{const t=i/24*9;return i===24?1:+(1-(1+t)*Math.exp(-t)).toFixed(4)})+')';
+const EASE=CSS.supports('transition-timing-function',CURVE)?CURVE:'cubic-bezier(.2,.8,.2,1)';
+document.documentElement.style.setProperty('--sp',EASE);
+const speed=()=>{const h=[];return{add(y){h.push([performance.now(),y]);if(h.length>8)h.shift()},get(){const n=performance.now(),a=h.find(p=>n-p[0]<90),b=h.at(-1);return a&&b[0]-a[0]>4&&n-b[0]<60?(b[1]-a[1])/(b[0]-a[0])*1000:0}}};
+
+const SC=$('#scrim');let from=null; // the point the dialog grows out of and returns to
+document.addEventListener('pointerdown',e=>{if(!D.contains(e.target))from=[e.clientX,e.clientY]},true);
+document.addEventListener('keydown',()=>{if(!D.open)from=null},true);
+const show=new Spring(0,()=>paint()),slide=new Spring(0,()=>paint());
+function paint(){
+  const s=Math.max(0,show.x),y=slide.x,k=Math.min(1,s)*(1-Math.min(.75,Math.max(0,y)/innerHeight));
+  const rest=s>.999&&Math.abs(y)<.01;
+  D.style.transform=rest||calm.matches?'':`translateY(${y}px) scale(${.92+.08*s})`;
+  D.style.opacity=rest?'':Math.min(1,s*1.3);
+  SC.hidden=k<=0;
+  const slim=matchMedia('(prefers-reduced-transparency:reduce)').matches;
+  SC.style.background=slim?`rgb(17 17 22/${.9*k})`:`rgb(17 17 22/${.12*k})`;
+  SC.style.backdropFilter=SC.style.webkitBackdropFilter=slim?'none':`blur(${12*k}px)`;
+}
+function appear(){
+  const again=D.classList.contains('leaving');
+  D.classList.remove('leaving');D.showModal();
+  if(!again){slide.set(0);show.set(0)}
+  const r=[D.offsetLeft,D.offsetTop];
+  D.style.transformOrigin=from?`${from[0]-r[0]}px ${from[1]-r[1]}px`:'50% 50%';
+  if(slide.x)slide.go(0);
+  if(calm.matches)D.animate([{opacity:0},{opacity:1}],180);
+  show.go(1,{response:.32,eps:.002});
+}
+function vanish(){ // the page is usable at once, while the dialog is still on its way out
+  D.close();
+  if(calm.matches||document.hidden){show.set(0);slide.set(0);return}
+  D.classList.add('leaving');
+  show.go(0,{response:.26,eps:.004,done(){D.classList.remove('leaving');slide.set(0)}});
+}
+// pull the dialog down to put it away; it can be caught again while it springs back
+D.addEventListener('pointerdown',e=>{
+  if(e.button||!(e.target.matches('.grab')||e.pointerType==='mouse'&&e.target.matches('.m,.foot,.hd')))return;
+  const r=D.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)return;
+  slide.stop();
+  const el=e.target,y0=e.clientY,base=slide.x,v=speed();let on=Math.abs(base)>1;
+  el.setPointerCapture(e.pointerId);v.add(y0);
+  const move=e=>{v.add(e.clientY);const d=e.clientY-y0;if(!on&&Math.abs(d)<6)return;on=true;const y=base+d;slide.set(y>0?y:rubber(y,innerHeight/3))};
+  const up=e=>{
+    el.removeEventListener('pointermove',move);el.removeEventListener('pointerup',up);el.removeEventListener('pointercancel',up);
+    if(!on||!D.open)return;
+    const sp=e.type==='pointercancel'?0:v.get();
+    if(sp>=0&&slide.x+project(sp)>Math.min(260,D.offsetHeight*.45)){slide.go(slide.x+Math.max(160,project(sp,.995)),{v:sp,response:.4});tryClose()}
+    else slide.go(0,{v:sp,response:.3,damping:.8});
+  };
+  el.addEventListener('pointermove',move);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
+});
+
+/* ---------- Drag to reorder: projects and milestones ---------- */
+let held=false;
+document.addEventListener('pointerdown',e=>{
+  if(e.button||e.pointerType==='touch'||locked||held)return;
+  const ms=!!e.target.closest('.mh'),el=ms?e.target.closest('.mi'):e.target.closest('.row');
+  if(!el||e.target.matches('input')||!ms&&sort!=='own')return;
+  const sel=ms?'.mi':'.row',key=ms?'m':'p',box=ms?D:document.scrollingElement,y0=e.clientY,s0=box.scrollTop,v=speed();
+  let on=false,items,tops,at,to,step,y=y0,raf;
+  const place=()=>{
+    const min=tops[0]-tops[at],max=tops.at(-1)+items.at(-1).offsetHeight-el.offsetHeight-tops[at];
+    let d=y-y0+box.scrollTop-s0;d=d<min?min+rubber(d-min,160):d>max?max+rubber(d-max,160):d;
+    el.style.transform=`translateY(${d}px)`;
+    const mid=tops[at]+d+el.offsetHeight/2;let n=0;
+    items.forEach((x,i)=>{if(i!==at&&(d>0?mid+el.offsetHeight/2>tops[i]+x.offsetHeight/2&&i>at||i<at:tops[i]+x.offsetHeight/2<mid-el.offsetHeight/2))n++});
+    if(n!==to){to=n;items.forEach((x,i)=>{if(i===at)return;const t=i>at&&i<=to?-step:i<at&&i>=to?step:0;if(x.sp.to!==t)x.sp.go(t,{response:.3})})}
+  };
+  const edge=()=>{const r=ms?D.getBoundingClientRect():{top:0,bottom:innerHeight},k=y<r.top+48?-1:y>r.bottom-48?1:0;if(k){box.scrollTop+=k*7;place()}raf=requestAnimationFrame(edge)};
+  const begin=()=>{
+    on=held=true;tip(null);items=[...el.parentElement.querySelectorAll(sel)];at=to=items.indexOf(el);
+    tops=items.map(x=>x.offsetTop);step=el.offsetHeight+(ms?8:12);
+    for(const x of items){x.style.transition='none';x.sp=new Spring(0,t=>x.style.transform=t?`translateY(${t}px)`:'')}
+    el.classList.add('lift');document.body.classList.add('dragging');el.setPointerCapture(e.pointerId);raf=requestAnimationFrame(edge);
+  };
+  const move=e=>{y=e.clientY;v.add(y);if(!on){if(Math.hypot(e.clientX-e0[0],y-y0)<8)return;if(!el.isConnected)return stop();begin()}place()};
+  const e0=[e.clientX,e.clientY];v.add(y0);
+  const stop=()=>{removeEventListener('pointermove',move);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);cancelAnimationFrame(raf);document.body.classList.remove('dragging');held=false};
+  const up=e=>{
+    stop();if(!on)return;
+    const eat=c=>{c.stopPropagation();c.preventDefault()};addEventListener('click',eat,true);setTimeout(()=>removeEventListener('click',eat,true));
+    if(!el.isConnected)return;
+    const live=new Map(items.map(x=>[x.dataset[key],[x.getBoundingClientRect().top,x.sp.v]])),me=el.dataset[key],sp=Math.max(-1200,Math.min(1200,v.get()));
+    items.forEach(x=>x.sp.stop());
+    const j=e.type==='pointercancel'?at:to;
+    if(j!==at){
+      if(ms){const p=P(V.p),[x]=p.milestones.splice(at,1);p.milestones.splice(j,0,x);changed(p)}
+      else{const vis=visible(),x=vis[at],o=vis[j];S.projects.splice(S.projects.indexOf(x),1);S.projects.splice(S.projects.indexOf(o)+(j>at?1:0),0,x);changed()}
+    }
+    main();if(ms){shown='';const t=D.scrollTop;draw();D.querySelector('.swap')?.classList.remove('swap');D.scrollTop=t}
+    // the new list picks up exactly where the old one was, at the same speed
+    for(const x of (ms?D:$('#list')).querySelectorAll(sel)){
+      const l=live.get(x.dataset[key]);if(!l)continue;const mine=x.dataset[key]===me,d=l[0]-x.getBoundingClientRect().top;
+      if(Math.abs(d)<.5)continue;
+      x.style.transition='none';if(mine)x.classList.add('lift');
+      const q=new Spring(0,t=>x.style.transform=t?`translateY(${t}px)`:'');q.set(d);
+      q.go(0,{v:mine?sp:l[1],response:.32,damping:mine&&Math.abs(sp)>200?.8:1,done(){x.style.transition='';x.classList.remove('lift')}});
+    }
+  };
+  addEventListener('pointermove',move);addEventListener('pointerup',up);addEventListener('pointercancel',up);
+});
+addEventListener('scroll',()=>$('.bar').classList.toggle('over',scrollY>12),{passive:true});
 
 /* ---------- Dialog ---------- */
 function msInfo(p,m){
@@ -404,17 +546,17 @@ function resHTML(){
 let shown='';
 function draw(focus){
   if(V&&V.p&&!P(V.p))V=null;
-  if(!V){shown='';if(D.open)D.close();document.body.append(TO);return}
-  const key=V.t+(V.p||''),y=shown===key?D.scrollTop:0,was=D.open&&!calm.matches&&{h:D.offsetHeight,same:shown===key,mi:new Map([...D.querySelectorAll('.mi')].map(e=>[e.dataset.m,{y:e.offsetTop,h:e.offsetHeight,x:e.querySelector('.mt').ariaExpanded,c:e.querySelector('[data-act=done]').dataset.was}]))};
-  D.innerHTML=`<button class="x" data-a="close" aria-label="Close">${XI}</button><div class="m">${VIEWS[V.t]()}</div>`;
+  if(!V){shown='';if(D.open)vanish();document.body.append(TO);return}
+  const key=V.t+(V.p||''),y=shown===key?D.scrollTop:0,was=D.open&&!calm.matches&&{h:D.offsetHeight,same:shown===key,mi:new Map([...D.querySelectorAll('.mi')].map(e=>[e.dataset.m,{y:e.getBoundingClientRect().top-D.getBoundingClientRect().top+D.scrollTop-D.clientTop,h:e.offsetHeight,x:e.querySelector('.mt').ariaExpanded,c:e.querySelector('[data-act=done]').dataset.was}]))};
+  D.innerHTML=`<button class="x" data-a="close" aria-label="Close">${XI}</button><div class="grab"></div><div class="m">${VIEWS[V.t]()}</div>`;
   if(!TO.hidden)D.append(TO);
   D.setAttribute('aria-label',D.querySelector('h2')?.textContent||P(V.p)?.name||'Project');
-  if(!D.open){TIP.hidden=true;D.showModal();if(!focus){D.tabIndex=-1;D.focus()}}
+  if(!D.open){TIP.hidden=true;appear();if(!focus){D.tabIndex=-1;D.focus()}}
   D.scrollTop=y;shown=key;if(was)settle(was);
   if(focus){const el=D.querySelector(focus);el?.focus();if(el&&el.value&&el.type!=='checkbox'&&el.setSelectionRange)try{el.setSelectionRange(el.value.length,el.value.length)}catch{}}
 }
 function settle(was){ // the dialog and its rows glide from where they were
-  const o={duration:220,easing:'cubic-bezier(.2,.8,.2,1)'},h=D.offsetHeight;
+  const o={duration:420,easing:EASE},h=D.offsetHeight;
   if(Math.abs(h-was.h)>1)D.animate([{height:was.h+'px',overflow:'hidden'},{height:h+'px',overflow:'hidden'}],o);
   if(!was.same){D.querySelector('.m').classList.add('swap');return}
   for(const e of D.querySelectorAll('.mi')){
