@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Focus</title>
+<title>Pacetrack</title>
 <style>
 @font-face{font-family:Inter;font-weight:400;src:url(/fonts/inter_regular.ttf)}
 @font-face{font-family:Inter;font-weight:500;src:url(/fonts/inter_medium.ttf)}
@@ -178,7 +178,7 @@ input[type=date].unset:not(:focus){color:#7d7d82}
 </head>
 <body>
 <header class="bar">
-  <div class="logo" role="img" aria-label="Focus"><svg width="62" height="11" viewBox="0 0 62 11" aria-hidden="true"><path d="M2.300 0h2.700L2.700 10.700H0z" fill="#171717"/><path d="M6.300 0H9L6.700 10.700H4z" fill="#424242"/><path d="M10.300 0H13l-2.300 10.700H8z" fill="#d9d9d9"/><text transform="translate(13 10.700) skewX(-11)" font-family="Inter" font-weight="800" font-size="14.700" fill="#fff" stroke="#fff" stroke-width=".35" textLength="47" lengthAdjust="spacingAndGlyphs">FOCUS</text></svg></div>
+  <div class="logo" role="img" aria-label="Pacetrack"><svg width="97" height="11" viewBox="0 0 97 11" aria-hidden="true"><path d="M2.300 0h2.700L2.700 10.700H0z" fill="#171717"/><path d="M6.300 0H9L6.700 10.700H4z" fill="#424242"/><path d="M10.300 0H13l-2.300 10.700H8z" fill="#d9d9d9"/><text transform="translate(13 10.700) skewX(-11)" font-family="Inter" font-weight="800" font-size="14.700" fill="#fff" stroke="#fff" stroke-width=".35" textLength="82" lengthAdjust="spacingAndGlyphs">PACETRACK</text></svg></div>
   <nav id="nav" aria-label="Main"></nav>
 </header>
 <div class="tools"><span id="save" role="status"></span><button class="b" data-v="search">Search</button><button class="b w" data-v="goal">Add task</button></div>
@@ -716,7 +716,7 @@ D.addEventListener('click',async e=>{
   if(a==='close')return tryClose();
   if(a==='stop')return ask.abort();
   if(a==='login'){const w=V;V.ai='wait';draw();await fetch('/api/ai/login',{method:'POST'}).catch(()=>{});clearTimeout(poll);return waitLogin(w)}
-  if(a==='export'){const u=URL.createObjectURL(new Blob([JSON.stringify(S,null,2)],{type:'application/json'}));Object.assign(document.createElement('a'),{href:u,download:`focus-${new Date().toLocaleDateString('sv')}.json`}).click();setTimeout(()=>URL.revokeObjectURL(u),5000);return}
+  if(a==='export'){const u=URL.createObjectURL(new Blob([JSON.stringify(S,null,2)],{type:'application/json'}));Object.assign(document.createElement('a'),{href:u,download:`pacetrack-${new Date().toLocaleDateString('sv')}.json`}).click();setTimeout(()=>URL.revokeObjectURL(u),5000);return}
   if(['ai','self','copy'].includes(a)&&!V.goal.trim()){V.msg='Write your goal first.';return draw('[data-w=goal]')}
   if(a==='ai')return askAI();
   if(a==='split'){const l=lines(V.goal);S.projects.push(...l.map((name,k)=>newP({name,color:COLORS[(S.projects.length+k)%COLORS.length]})));tab='active';changed();V=null;render();return toast(`${l.length} projects created`)}

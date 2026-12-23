@@ -1,4 +1,4 @@
-# Focus
+# Pacetrack
 
 A small local app that shows every project as a line of milestones.
 
