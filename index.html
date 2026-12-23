@@ -3,11 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#111116">
 <title>Pacetrack</title>
 <style>
-@font-face{font-family:Inter;font-weight:400;src:url(/fonts/inter_regular.ttf)}
-@font-face{font-family:Inter;font-weight:500;src:url(/fonts/inter_medium.ttf)}
-@font-face{font-family:Inter;font-weight:800;src:url(/fonts/inter_bold.ttf)}
+@font-face{font-family:Inter;font-weight:400;src:url(fonts/inter_regular.ttf)}
+@font-face{font-family:Inter;font-weight:500;src:url(fonts/inter_medium.ttf)}
+@font-face{font-family:Inter;font-weight:800;src:url(fonts/inter_bold.ttf)}
 :root{color-scheme:dark;--bg:#111116;--card:#000;--line:#33333a;--grey:#58585a;--mute:#99999c;--dim:#59595e;--late:#ff6a5e;--ok:#54a82c}
 *{box-sizing:border-box}
 body{margin:0;padding:24px;background:var(--bg);color:#fff;font:400 14px/17px Inter,system-ui,sans-serif;letter-spacing:-.006em}
@@ -162,6 +164,10 @@ input[type=date].unset:not(:focus){color:#7d7d82}
 .di input{width:100%;border:0;background:none;padding:0;font-weight:500;font-size:16px;line-height:20px;border-radius:4px}
 .di small{display:block;font-size:12px;line-height:15px;color:var(--mute);margin-top:4px}
 .err{color:var(--late)!important}
+.out nav,.out .tools,.out #days{display:none}
+.login{width:min(400px,100%);margin:12vh auto 0;display:grid;gap:16px;background:var(--card);border-radius:8px;padding:24px}
+.login h1{font:500 18px/22px Inter,system-ui,sans-serif;letter-spacing:-.014em;margin:0 0 8px}
+.login .b{padding:12px 16px}.login p{margin:0;font-size:12px;line-height:17px}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#fff;color:#000;border-radius:8px;padding:12px 16px;display:flex;gap:16px;width:max-content;max-width:calc(100vw - 32px);z-index:5}
 #toast button{font-weight:500;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
 @media(max-width:760px){
@@ -207,6 +213,80 @@ let S={rev:0,projects:[]},tab='active',sort='own';
 let V=null; // what the dialog shows: {t:'project'|'settings'|'goal'|'review'|'search'|'account', …}
 try{sort=localStorage.sort||'own'}catch{}
 
+/* ---------- Where the data lives ---------- */
+// On this computer the page talks to server.js. On the web it signs in and talks to Supabase itself;
+// the publishable key is meant to be public, and the database shows each person only their own projects.
+const WEB=!['localhost','127.0.0.1'].includes(location.hostname)||location.search==='?web';
+const SB={url:'https://nbexcmmphwrdpsrxszqo.supabase.co',key:'sb_publishable_F83ftcnr-DUI1o8v7GN2jw_RdQyi8KA'};
+const SKEY='pacetrack-session';
+let ses=null,out=false,renewing=null,mine=null; // mine: whose projects are on the screen
+const readSes=()=>{try{return JSON.parse(localStorage.getItem(SKEY))}catch{return null}};
+const keepSes=b=>{ses=b&&{at:b.access_token,rt:b.refresh_token,exp:Date.now()+b.expires_in*1000,email:b.user?.email||ses?.email||'',uid:b.user?.id||ses?.uid};try{ses?localStorage.setItem(SKEY,JSON.stringify(ses)):localStorage.removeItem(SKEY)}catch{}};
+const auth=(path,body,at)=>fetch(`${SB.url}/auth/v1/${path}`,{method:'POST',headers:{apikey:SB.key,'Content-Type':'application/json',...(at&&{Authorization:`Bearer ${at}`})},body:JSON.stringify(body)});
+async function token(){
+  ses=readSes()||ses; // another tab may have renewed it
+  if(!ses)throw Error('login');
+  if(mine&&ses.uid!==mine)throw Error('switched'); // someone else signed in from another tab
+  if(ses.exp-Date.now()>60e3)return ses.at;
+  return renewing||=(async()=>{
+    const r=await auth('token?grant_type=refresh_token',{refresh_token:ses.rt});
+    if(r.status>=400&&r.status<500&&r.status!==429){keepSes(null);throw Error('login')}
+    if(!r.ok)throw Error('cloud');
+    keepSes(await r.json());return ses.at;
+  })().finally(()=>renewing=null);
+}
+async function rest(query,method='GET',body,prefer=''){
+  const at=await token(),r=await fetch(`${SB.url}/rest/v1/focus_state?${query}`,{method,headers:{apikey:SB.key,Authorization:`Bearer ${at}`,'Content-Type':'application/json',Prefer:'return=representation'+prefer},body:body&&JSON.stringify(body)});
+  if(r.status===401){keepSes(null);throw Error('login')}
+  if(!r.ok)throw Error('cloud');
+  return r.json();
+}
+async function api(path,o){ // same answers as server.js
+  if(!WEB)return fetch(path,o);
+  const json=(b,status=200)=>new Response(JSON.stringify(b),{status});
+  if(path==='/api/state'){
+    const get=()=>rest('select=rev,projects');
+    const read=async()=>{
+      let [x]=await get();
+      if(!x){await rest('on_conflict=owner','POST',{rev:0,projects:[]},',resolution=ignore-duplicates');[x]=await get()} // first visit
+      if(!x)throw Error('cloud');
+      mine=ses.uid;return x;
+    };
+    if(o?.method!=='PUT')return json(await read());
+    const n=JSON.parse(o.body),done=await rest(`owner=eq.${mine}&rev=eq.${n.rev}&select=rev`,'PATCH',{rev:n.rev+1,projects:n.projects,updated_at:new Date().toISOString()});
+    return done.length?json({rev:n.rev+1}):json(await read(),409);
+  }
+  if(path==='/api/cloud')return json({state:'ok'});
+  return json({state:'missing'}); // AI planning needs Claude on the computer
+}
+function forget(){mine=null;S={rev:0,projects:[]};locked=true;dirty=false;seen=null;if(V){V=null;draw()}}
+function askLogin(msg='',join=false,email=''){out=true;document.body.classList.add('out');if(V){V=null;draw()}
+  $('#list').innerHTML=`<form class="login" ${join?'data-join':''}><h1>${join?'Create account':'Sign in'}</h1><label class="f"><span>Email</span><input class="in" name="email" type="email" autocomplete="username" value="${esc(email)}" required></label><label class="f"><span>Password${join?', at least 8 characters':''}</span><input class="in" name="password" type="password" autocomplete="${join?'new':'current'}-password" ${join?'minlength="8"':''} required></label><p class="err" role="alert">${esc(msg)}</p><button class="b w">${join?'Create account':'Sign in'}</button><button class="b" type="button" data-join>${join?'I have an account':'Create account'}</button></form>`}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('.login button[data-join]');
+  if(b)askLogin('',!('join'in b.form.dataset),b.form.elements.email.value);
+});
+const WHY={email_not_confirmed:'Open the link we emailed you, then sign in.',user_already_exists:'This email already has an account. Sign in instead.',email_exists:'This email already has an account. Sign in instead.',weak_password:'Choose a stronger password.',signup_disabled:'New accounts are closed right now.',email_address_invalid:'Check the email address.',email_address_not_authorized:'We can’t email this address yet, so the account wasn’t created.'};
+document.addEventListener('submit',async e=>{
+  if(!e.target.matches('.login'))return;e.preventDefault();
+  const f=e.target,join='join'in f.dataset,b=f.querySelector('button'),p=f.querySelector('p'),email=f.elements.email.value.trim();if(join&&f.elements.password.value.length<8)return p.textContent='Use at least 8 characters.';
+  b.disabled=true;p.textContent='';
+  try{
+    const r=await auth(join?'signup':'token?grant_type=password',{email,password:f.elements.password.value}),d=await r.json().catch(()=>({}));
+    if(!r.ok)throw Error(r.status===429?'Too many tries. Wait a while and try again.':r.status>=500?'Supabase isn’t answering. Try again.':WHY[d.error_code]||(join?'The account wasn’t created. Check the email and password.':'Wrong email or password.'));
+    if(!d.access_token)return askLogin('Check your email and open the link, then sign in.',false,email);
+    keepSes(d);if(mine&&ses.uid!==mine)forget(); // never save one person’s change into another’s account
+    out=false;document.body.classList.remove('out');listed='';
+    if(dirty){main();push()}else pull();
+  }catch(e){p.textContent=e instanceof TypeError?'No connection. Try again.':e.message;b.disabled=false}
+});
+async function signOut(){
+  if(dirty||busy){await push();if(dirty||busy)return toast('Your last change isn’t saved yet. Try again in a moment.')}
+  try{await auth('logout?scope=local',{},ses.at)}catch{}
+  keepSes(null);forget();say('');askLogin();
+}
+const NOAPP=WEB?'Can’t reach Supabase':'Can’t reach the app';
+
 /* ---------- Saving ---------- */
 let timer=null,dirty=false,busy=false,locked=true;
 function say(t,bad){$('#save').textContent=t;$('#save').className=bad?'bad':''}
@@ -218,7 +298,7 @@ async function push(){
   if(busy||!dirty||locked)return;
   busy=true;dirty=false;clearTimeout(timer);
   try{
-    const r=await fetch('/api/state',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(S)});
+    const r=await api('/api/state',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(S)});
     const b=await r.json();
     if(r.status===409){
       S=b;dirty=false;render();
@@ -226,21 +306,26 @@ async function push(){
     }else if(!r.ok)throw Error(b.error);
     else{S.rev=b.rev;if(!dirty)say('Saved')}
   }catch(e){
-    dirty=true;say(e.message==='cloud'?'Not saved. Can’t reach Supabase':'Not saved. Is the app running?',true);timer=setTimeout(push,3000);
+    if(e.message==='switched'){busy=false;forget();return pull()}
+    dirty=true;if(e.message==='login'){busy=false;say('Not saved',true);return askLogin('Sign in again to save your last change.')}
+    say(e.message==='cloud'?'Not saved. Can’t reach Supabase':WEB?'Not saved. Can’t reach Supabase':'Not saved. Is the app running?',true);timer=setTimeout(push,3000);
   }
   busy=false;
   if(dirty&&!$('#save').className)push();
 }
 addEventListener('beforeunload',e=>{if(dirty||busy){push();e.preventDefault()}});
 async function pull(){
-  if(dirty||busy)return;
+  if(dirty||busy||out)return;
   try{
-    const r=await fetch('/api/state');if(!r.ok)throw 0;
+    const r=await api('/api/state');if(!r.ok)throw 0;
     const b=await r.json();
     if(dirty||busy)return;
     if(locked||b.rev!==S.rev){S=b;locked=false;render()}else main();
     say(b.offline?'Offline copy. Can’t reach Supabase':'',b.offline);
-  }catch{say('Can’t reach the app',true);if(locked)setTimeout(pull,3000)}
+  }catch(e){
+    if(e.message==='login')return askLogin();
+    if(e.message==='switched'){forget();return pull()}
+    say(NOAPP,true);if(locked)setTimeout(pull,3000)}
 }
 addEventListener('focus',pull);
 
@@ -306,7 +391,7 @@ function rowHTML(p,i0){
 let seen=null,listed=''; // what was already on screen, so that only changes are animated
 const calm=matchMedia('(prefers-reduced-motion:reduce)');
 function main(){
-  if(held)return;
+  if(held||out)return;
   TIP.hidden=true;
   $('#nav').innerHTML=Object.entries(STATUS).map(([k,v])=>`<button data-tab="${k}" ${tab===k?'aria-current="page"':''}>${v}</button>`).join('')+'<button data-v="account">Account</button>';
   const t=today(),w=$('#days').clientWidth-(innerWidth>760?48:24),cnt=Math.max(7,Math.min(40,Math.floor((w+14)/40)));
@@ -509,7 +594,7 @@ const VIEWS={
     ${V.pid?'':`<label class="f"><span>Deadline (optional)</span>${date(V.due,'data-w="due"')}</label>`}</div>
     ${V.msg?`<p class="err" role="alert">${esc(V.msg)}</p>`:''}${aiBox()}
     <div class="foot">${V.ai==='busy'?'':`<button class="b" data-a="self">Write them myself</button><button class="b" data-a="split" ${n>1?'':'hidden'}>Create ${n} projects</button>`}${V.ai?'':'<button class="b w end" data-a="ai">Plan with AI</button>'}</div>
-    ${V.ai?'':'<p style="font-size:12px;line-height:15px;color:var(--mute)">With AI, your goal is sent to Claude and counts toward your plan’s usage limit.</p>'}`},
+    ${V.ai||WEB?'':'<p style="font-size:12px;line-height:15px;color:var(--mute)">With AI, your goal is sent to Claude and counts toward your plan’s usage limit.</p>'}`},
   review(){
     return `<h2>${V.byAI?'Review the milestones':'Write the milestones'}</h2><p>${esc(V.goal)}</p>
     ${V.pid?'':`<div class="card" style="margin-top:24px"><label class="f"><span>Project name</span><input class="in" data-w="name" value="${esc(V.name)}"></label></div>`}
@@ -520,17 +605,17 @@ const VIEWS={
     return V.day!=null?`<h2>${long(new Date(today().getFullYear(),today().getMonth(),today().getDate()+V.day))}</h2><p>Due on this day</p><div class="ms" id="res">${resHTML()}</div>`
     :`<h2>Search</h2><p>Every project, milestone and note, whatever its status.</p><div class="ms"><input class="in" type="search" data-q value="${esc(V.q)}" placeholder="Type a word" aria-label="Search"><div class="ms" id="res" style="margin:0">${resHTML()}</div></div>`},
   account(){
-    return `<h2>Account</h2><p>${V.cloud==='ok'?'Your projects are saved in your Supabase, with a copy on this computer.':'Your projects are stored on this computer.'}</p>
-    <div class="ms"><div class="card"><div style="font-weight:500;font-size:16px;line-height:20px">Claude<small id="ais" style="display:block;font-size:12px;line-height:15px;font-weight:400;color:var(--mute);margin-top:4px">${{ready:'Connected. AI can plan your milestones.',login:'Not connected. Sign in to let AI plan your milestones.',wait:'A Claude page should open in your browser. Sign in and come back.',missing:'Claude wasn’t found on this Mac.'}[V.ai]||'Checking…'}</small></div>
+    return `<h2>Account</h2><p>${WEB?`Signed in as ${esc(ses?.email)}`:V.cloud==='ok'?'Your projects are saved in your Supabase, with a copy on this computer.':'Your projects are stored on this computer.'}</p>
+    <div class="ms"><div class="card"><div style="font-weight:500;font-size:16px;line-height:20px">Claude<small id="ais" style="display:block;font-size:12px;line-height:15px;font-weight:400;color:var(--mute);margin-top:4px">${{ready:'Connected. AI can plan your milestones.',login:'Not connected. Sign in to let AI plan your milestones.',wait:'A Claude page should open in your browser. Sign in and come back.',missing:WEB?'Copy a planning request into any AI chat and paste the answer back.':'Claude wasn’t found on this Mac.'}[V.ai]||'Checking…'}</small></div>
       ${V.ai==='login'||V.ai==='wait'?`<div><button class="b w" data-a="login">${V.ai==='wait'?'Open the page again':'Connect Claude'}</button></div>`:''}</div>
     <div class="card"><div style="font-weight:500;font-size:16px;line-height:20px">Supabase<small style="display:block;font-size:12px;line-height:15px;font-weight:400;color:var(--mute);margin-top:4px">${{ok:'Connected. Every change is saved there.',off:'Not connected. Add your project’s URL and secret key to the .env file, then restart the app.',error:'Can’t reach it: '+esc(V.cloudErr)}[V.cloud]||'Checking…'}</small></div></div>
     <div class="card"><label class="f"><span>Order of projects</span><select class="in" data-sort>${[['own','My order'],['due','Next deadline'],['old','Longest untouched']].map(([k,v])=>`<option value="${k}" ${sort===k?'selected':''}>${v}</option>`).join('')}</select></label></div>
-    <div class="card"><div><span class="lb">A copy is also kept automatically every day, for 30 days.</span><button class="b" data-a="export">Download a copy</button></div></div></div>`}
+    <div class="card"><div>${WEB?'':'<span class="lb">A copy is also kept automatically every day, for 30 days.</span>'}<div class="acts"><button class="b" data-a="export">Download a copy</button>${WEB?'<button class="b" data-a="signout">Sign out</button>':''}</div></div></div></div>`}
 };
 function aiBox(){
   if(V.ai==='busy')return `<div class="card" style="margin-top:8px" role="status">AI is planning the milestones. This can take a minute.<div><button class="b" data-a="stop">Stop</button></div></div>`;
   if(!['login','wait','missing'].includes(V.ai))return '';
-  return `<div class="card" style="margin-top:8px"><div>${V.ai==='missing'?'Claude wasn’t found on this Mac. You can paste the request into any AI chat and bring the answer back here.':V.ai==='wait'?'A Claude page should open in your browser. Sign in and come back here; the rest continues by itself.':'To use AI, connect your Claude account once. You sign in through the browser, and this app never sees your password.'}</div>
+  return `<div class="card" style="margin-top:8px"><div>${V.ai==='missing'?(WEB?'You':'Claude wasn’t found on this Mac. You')+' can paste the request into any AI chat and bring the answer back here.':V.ai==='wait'?'A Claude page should open in your browser. Sign in and come back here; the rest continues by itself.':'To use AI, connect your Claude account once. You sign in through the browser, and this app never sees your password.'}</div>
     <div class="acts">${V.ai==='missing'?'':`<button class="b w" data-a="login">${V.ai==='wait'?'Open the page again':'Connect Claude'}</button>`}<button class="b" data-a="copy">Copy request for another chat</button></div></div>`;
 }
 function resHTML(){
@@ -681,14 +766,14 @@ D.addEventListener('change',async e=>{ // logo: shrunk to 128 px and kept with t
 let ask=null,poll=null;
 function stopAI(){ask?.abort();clearTimeout(poll)}
 const promptText=()=>{const ex=V.pid?P(V.pid)?.milestones||[]:[];return `My goal: ${V.goal}${V.now?`\nWhere I am now: ${V.now}`:''}${ex.length?`\nI already have: ${ex.map(m=>m.title).join('; ')}`:''}\n\nBreak this goal into 4-8 milestones, in order. Each must be a checkable result, at most 6 words. Return only the list, one per line, with no other text.`};
-const aiState=()=>fetch('/api/ai').then(r=>r.json()).then(b=>b.state||'login',()=>'missing');
+const aiState=()=>api('/api/ai').then(r=>r.json()).then(b=>b.state||'login',()=>'missing');
 async function account(w){
-  fetch('/api/cloud').then(r=>r.json()).then(c=>{if(V===w){V.cloud=c.state;V.cloudErr=c.error;draw()}},()=>{});
+  api('/api/cloud').then(r=>r.json()).then(c=>{if(V===w){V.cloud=c.state;V.cloudErr=c.error;draw()}},()=>{});
   const s=await aiState();if(V===w&&V.ai!=='wait'){V.ai=s;draw()}}
 async function askAI(){
   V.msg='';V.ai='busy';draw('[data-a=stop]');const w=V;ask=new AbortController();
   try{
-    const st=await(await fetch('/api/ai',{signal:ask.signal})).json();
+    const st=await(await api('/api/ai',{signal:ask.signal})).json();
     if(V!==w)return;
     if(st.state!=='ready'){V.ai=st.state||'login';return draw('[data-a=login]')}
     const ex=V.pid?P(V.pid).milestones.map(m=>({title:m.title,done:m.done})):[];
@@ -715,6 +800,7 @@ D.addEventListener('click',async e=>{
   const b=e.target.closest('[data-a]');if(!b||!V)return;const a=b.dataset.a,i=+b.dataset.i;
   if(a==='close')return tryClose();
   if(a==='stop')return ask.abort();
+  if(a==='signout')return signOut();
   if(a==='login'){const w=V;V.ai='wait';draw();await fetch('/api/ai/login',{method:'POST'}).catch(()=>{});clearTimeout(poll);return waitLogin(w)}
   if(a==='export'){const u=URL.createObjectURL(new Blob([JSON.stringify(S,null,2)],{type:'application/json'}));Object.assign(document.createElement('a'),{href:u,download:`pacetrack-${new Date().toLocaleDateString('sv')}.json`}).click();setTimeout(()=>URL.revokeObjectURL(u),5000);return}
   if(['ai','self','copy'].includes(a)&&!V.goal.trim()){V.msg='Write your goal first.';return draw('[data-w=goal]')}

@@ -10,6 +10,17 @@ Run `node server.js` (or open `start.command`) and go to http://localhost:4747. 
 2. Copy `.env.example` to `.env` and fill in the project URL and the secret key (Project Settings → API Keys).
 3. Restart the app. The first start uploads what is in `data/data.json`.
 
+## Web version
+
+`index.html` also runs without the server on any static host: people create an account, and each one sees only their own projects.
+
+1. Add yourself in Supabase under Authentication → Users, then run `supabase/web-access.sql`.
+2. In `index.html`, set `SB` to your project URL and publishable key (that key is meant to be public).
+
+Try it locally at http://localhost:4747/?web.
+
+## Data
+
 Without `.env` everything is kept in `data/`. Neither `.env` nor `data/` is committed.
 
 Font: [Inter](https://rsms.me/inter/), SIL Open Font License.
