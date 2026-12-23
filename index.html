@@ -26,17 +26,17 @@ button{cursor:pointer;border:0;background:none;padding:0;text-align:left}
 .logo svg{display:block;overflow:visible}
 nav{display:flex;gap:16px 40px;flex-wrap:wrap}
 nav button{position:relative}
-nav button:hover{color:var(--mute)}
+nav button:hover,.bar button:hover{color:var(--mute)}
 nav [aria-current=page]::after{content:"";position:absolute;left:0;right:0;bottom:-7px;height:1px;background:#fff}
-.tools{display:flex;gap:8px;justify-content:flex-end;align-items:center;margin:28px 0 32px}
-#save{margin-right:auto;font-size:12px;color:var(--dim);padding-left:24px}
+.tools{position:relative;display:flex;flex-wrap:wrap;gap:12px 16px;align-items:center;justify-content:space-between;padding:0 24px;margin:33px 0 28px}
+#save{margin-left:auto;font-size:12px;line-height:15px;color:var(--dim)}
 #save.bad{color:var(--late)}
 .b{background:var(--grey);border-radius:8px;padding:8px 16px;font-weight:500;white-space:nowrap;text-align:center}
 .b:hover{background:#6c6c6f}
 .b.w{background:#fff;color:#000}.b.w:hover{background:#dcdce0}
 .b:disabled{opacity:.4;cursor:default}
 
-#days{display:flex;justify-content:space-between;gap:4px;padding:0 24px;margin-bottom:16px;overflow:hidden}
+#days{display:flex;justify-content:space-between;gap:4px;padding:0 24px;margin-top:33px;overflow-x:clip}
 .d{width:26px;flex:none;text-align:center;font-size:12px;line-height:15px;color:var(--dim);position:relative;padding-bottom:0}
 .d small{display:block;font-size:10px;line-height:12px;margin-top:2px}
 .d.today{color:#fff}.d.today,.d.has{font-weight:500}
@@ -52,18 +52,28 @@ button.d{color:var(--mute)}button.d:hover,button.d.today{color:#fff}
 .pi{width:12px;height:12px;border-radius:3px;flex:none;display:block;object-fit:contain;color:var(--c)}
 .pi.e{background:#99999c;width:10px;height:10px;border-radius:2px}
 .pi svg{display:block;width:100%;height:100%;stroke-width:2.6}
-.name{display:block;font-weight:500;overflow-wrap:anywhere;margin-top:6px}
+.name{display:block;font-weight:500;overflow-wrap:anywhere;margin-top:14px}
 .name::after{content:"";position:absolute;inset:0;border-radius:8px}
 .info{display:flex;gap:4px 24px;font-size:12px;line-height:15px;white-space:nowrap;flex:none}
-.sub{font-size:12px;line-height:15px;margin:8px 0 0;overflow-wrap:anywhere}
+.sub{margin:12px 0 0;overflow-wrap:anywhere}
 .sub span,.info span{color:var(--mute);margin-right:4px}
 .late{color:var(--late)}
-.segs{display:flex;gap:6px;margin-top:20px}
-.seg{flex:1 1 0;min-width:0;height:5px;background:#15151a;position:relative;z-index:1;transition:transform .15s}
+.segs{display:flex;align-items:flex-start;gap:6px;margin-top:8px}
+.seg{flex:1 1 0;min-width:0;position:relative;z-index:1;text-align:left;container-type:inline-size}
 .seg::after{content:"";position:absolute;inset:-12px -3px}
-.seg.on{background:var(--c)}
-button.seg:hover{transform:scaleY(1.8)}
-button.seg:not(.on):hover{background:var(--grey)}
+.seg i{display:block;height:5px;margin:11px 0 6px;background:#15151a;transition:transform .15s,background-color .15s}
+.seg.on i{background:var(--c)}
+.seg.now{flex:none;min-width:180px;max-width:280px;height:27px;display:flex;align-items:center;background:#262627;container-type:normal;transition:background-color .15s}
+.seg.now:hover{background:#303032}
+.seg.now::after{content:none}
+.seg.now button{flex:1;min-width:0;height:100%;padding:0 12px 0 8px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seg.now input{width:17px;height:17px;margin-left:8px;background-size:13px;position:relative}
+.seg.now input::after{content:"";position:absolute;inset:-6px -5px -6px -9px}
+.seg small{display:block;font-size:10px;line-height:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:color .15s}
+@container(max-width:36px){.seg small{display:none}}
+button.seg:hover i{transform:scaleY(1.8)}
+button.seg:hover small{color:#fff}
+button.seg:not(.on):hover i{background:var(--grey)}
 .none{background:var(--card);border-radius:8px;padding:48px 24px;text-align:center;color:var(--mute)}
 .none b{display:block;color:#fff;font-weight:500;font-size:18px;line-height:22px;margin-bottom:8px}
 #tip{position:fixed;z-index:3;pointer-events:none;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;max-width:260px;font-weight:500;overflow-wrap:anywhere}
@@ -75,16 +85,16 @@ dialog.leaving{display:block;position:fixed;inset:0;margin:auto;height:fit-conte
 #scrim{position:fixed;inset:0;z-index:3;pointer-events:none}
 .grab{position:absolute;inset:0 56px auto 0;height:22px;z-index:1;cursor:grab;touch-action:none}
 .grab:active{cursor:grabbing}
-.b,.x,.ic,nav button,.res,.icons button,.pal button,input[type=checkbox]{transition:background-color .15s,color .15s,border-color .15s,box-shadow .15s,transform .1s ease-out}
+.b,.x,.ic,nav button,.bar button,.res,.icons button,.pal button,input[type=checkbox]{transition:background-color .15s,color .15s,border-color .15s,box-shadow .15s,transform .1s ease-out}
 .b:active,.x:active,.ic:active,.res:active,.big:active,.icons button:active,.pal button:active{transform:scale(.97)}
 .row:active{background:#0d0d11}.mh:active{background:#08080b;border-radius:8px}
 .lift{z-index:2;position:relative;box-shadow:0 12px 32px rgb(0 0 0/.6),0 0 0 1px var(--line);cursor:grabbing}
 .lift *{cursor:grabbing!important}
 body.dragging{user-select:none;-webkit-user-select:none}
 #list.enter .row{animation:up var(--st,.4s) var(--sp,ease-out) backwards;animation-delay:calc(var(--i)*35ms)}
-#list.enter .seg.on{animation:fill var(--st,.4s) var(--sp,ease-out) backwards;animation-delay:calc(var(--i)*35ms + var(--j)*50ms + 80ms)}
-.seg.fresh{animation:fill var(--st,.4s) var(--sp,ease-out)}
-.seg.on{transform-origin:left}
+#list.enter .seg.on i{animation:fill var(--st,.4s) var(--sp,ease-out) backwards;animation-delay:calc(var(--i)*35ms + var(--j)*50ms + 80ms)}
+.seg.fresh i{animation:fill var(--st,.4s) var(--sp,ease-out)}
+.seg.on i{transform-origin:left}
 .swap{animation:up var(--st,.4s) var(--sp,ease-out)}
 .pop{animation:pop .25s ease-out}
 #tip:not([hidden]){animation:fade .12s ease-out}
@@ -100,7 +110,7 @@ body.dragging{user-select:none;-webkit-user-select:none}
   .b:active,.x:active,.ic:active,.res:active,.big:active,.icons button:active,.pal button:active{transform:none}
 }
 @media(prefers-reduced-transparency:reduce){.bar.over{background:#000;-webkit-backdrop-filter:none;backdrop-filter:none}}
-@media(prefers-contrast:more){:root{--dim:#a0a0a6;--mute:#c8c8cc;--line:#8a8a90}.row,.bar{outline:1px solid var(--line)}.seg{background:#3a3a40}}
+@media(prefers-contrast:more){:root{--dim:#a0a0a6;--mute:#c8c8cc;--line:#8a8a90}.row,.bar{outline:1px solid var(--line)}.seg i{background:#3a3a40}.seg.on i{background:var(--c)}}
 .m{padding:24px}
 .m h2{font:500 18px/22px Inter,system-ui,sans-serif;letter-spacing:-.014em;margin:0 32px 0 0;overflow-wrap:anywhere}
 .m p{margin:12px 0 0;color:#cfcfd1;overflow-wrap:anywhere}
@@ -164,7 +174,7 @@ input[type=date].unset:not(:focus){color:#7d7d82}
 .di input{width:100%;border:0;background:none;padding:0;font-weight:500;font-size:16px;line-height:20px;border-radius:4px}
 .di small{display:block;font-size:12px;line-height:15px;color:var(--mute);margin-top:4px}
 .err{color:var(--late)!important}
-.out nav,.out .tools,.out #days{display:none}
+.out .bar button,.out .tools,.out #days{display:none}
 .login{width:min(400px,100%);margin:12vh auto 0;display:grid;gap:16px;background:var(--card);border-radius:8px;padding:24px}
 .login h1{font:500 18px/22px Inter,system-ui,sans-serif;letter-spacing:-.014em;margin:0 0 8px}
 .login .b{padding:12px 16px}.login p{margin:0;font-size:12px;line-height:17px}
@@ -172,10 +182,11 @@ input[type=date].unset:not(:focus){color:#7d7d82}
 #toast button{font-weight:500;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
 @media(max-width:760px){
   body{padding:12px}
-  .tools{margin:20px 0 24px}#save{padding-left:12px}
-  #days{padding:0 12px}
+  .tools{margin:26px 0;padding:0 16px;gap:20px 8px}#save{position:absolute;left:16px;bottom:-20px}
+  #days{padding:0 12px;margin-top:24px}
   .bar,.row{padding:20px 16px}
-  nav{gap:16px 24px}
+  .seg.now{min-width:120px;max-width:180px}
+  nav{gap:16px}
   .top{flex-direction:column;gap:8px}.info{order:1;flex-wrap:wrap}
   .m{padding:20px 16px}.mh{padding:0 16px}.mb{padding:0 16px 16px}
   .cols{grid-template-columns:1fr}
@@ -184,11 +195,11 @@ input[type=date].unset:not(:focus){color:#7d7d82}
 </head>
 <body>
 <header class="bar">
-  <div class="logo" role="img" aria-label="Pacetrack"><svg width="97" height="11" viewBox="0 0 97 11" aria-hidden="true"><path d="M2.300 0h2.700L2.700 10.700H0z" fill="#171717"/><path d="M6.300 0H9L6.700 10.700H4z" fill="#424242"/><path d="M10.300 0H13l-2.300 10.700H8z" fill="#d9d9d9"/><text transform="translate(13 10.700) skewX(-11)" font-family="Inter" font-weight="800" font-size="14.700" fill="#fff" stroke="#fff" stroke-width=".35" textLength="82" lengthAdjust="spacingAndGlyphs">PACETRACK</text></svg></div>
-  <nav id="nav" aria-label="Main"></nav>
+  <div class="logo" role="img" aria-label="Pacetrack"><svg width="78" height="11" viewBox="0 0 78 11" aria-hidden="true"><path d="M2.300 0h2.700L2.700 10.700H0z" fill="#171717"/><path d="M6.300 0H9L6.700 10.700H4z" fill="#424242"/><path d="M10.300 0H13l-2.300 10.700H8z" fill="#d9d9d9"/><text transform="translate(13 10.700) skewX(-11)" font-family="Inter" font-weight="800" font-size="14.700" fill="#fff" stroke="#fff" stroke-width=".35" textLength="64" lengthAdjust="spacing">Pacetrack</text></svg></div>
+  <button data-v="account">Account</button>
 </header>
-<div class="tools"><span id="save" role="status"></span><button class="b" data-v="search">Search</button><button class="b w" data-v="goal">Add task</button></div>
 <div id="days"></div>
+<div class="tools"><nav id="nav" aria-label="Projects"></nav><span id="save" role="status"></span><div class="acts"><button class="b" data-v="search">Search</button><button class="b w" data-v="goal">Add task</button></div></div>
 <main id="list"></main>
 <div id="tip" hidden></div>
 <div id="scrim" hidden></div>
@@ -386,14 +397,14 @@ function rowHTML(p,i0){
     <div class="top"><div class="who">${iconHTML(p)}<span>${esc(p.name)||'Untitled'}</span></div><div class="info">${l}<div><span>Deadline:</span>${dl?long(asDate(dl)):'Not set'}</div></div></div>
     <button class="name" data-act="open">${now?esc(now.title)||'Untitled':p.milestones.length?'All milestones done':'No milestones yet'}</button>
     <p class="sub">${nextHTML(p,now)}</p>
-    <div class="segs">${p.milestones.map((m,j)=>`<button class="seg ${m.done?'on':''} ${m.done&&seen&&!seen.has(m.id)?'fresh':''}" style="--j:${j}" data-act="ms" data-m="${m.id}" aria-label="${esc(m.title)||'Untitled'}, ${m.done?'done':m===now?'current':'not done'}"></button>`).join('')||'<span class="seg"></span>'}</div></article>`;
+    <div class="segs">${p.milestones.map((m,j)=>m===now?`<div class="seg now" data-m="${m.id}"><input type="checkbox" data-tickm aria-label="Done: ${esc(m.title)||'Untitled'}"><button data-act="ms" data-m="${m.id}" aria-label="${esc(m.title)||'Untitled'}, current">${esc(m.title)||'Untitled'}</button></div>`:`<button class="seg ${m.done?'on':''} ${m.done&&seen&&!seen.has(m.id)?'fresh':''}" style="--j:${j}" data-act="ms" data-m="${m.id}" aria-label="${esc(m.title)||'Untitled'}, ${m.done?'done':'not done'}"><i></i>${m.done?`<small>${esc(m.title)||'Untitled'}</small>`:''}</button>`).join('')||'<span class="seg"><i></i></span>'}</div></article>`;
 }
 let seen=null,listed=''; // what was already on screen, so that only changes are animated
 const calm=matchMedia('(prefers-reduced-motion:reduce)');
 function main(){
   if(held||out)return;
   TIP.hidden=true;
-  $('#nav').innerHTML=Object.entries(STATUS).map(([k,v])=>`<button data-tab="${k}" ${tab===k?'aria-current="page"':''}>${v}</button>`).join('')+'<button data-v="account">Account</button>';
+  $('#nav').innerHTML=Object.entries(STATUS).map(([k,v])=>`<button data-tab="${k}" ${tab===k?'aria-current="page"':''}>${v}</button>`).join('');
   const t=today(),w=$('#days').clientWidth-(innerWidth>760?48:24),cnt=Math.max(7,Math.min(40,Math.floor((w+14)/40)));
   $('#days').innerHTML=Array.from({length:cnt},(_,k)=>{
     const i=k-(cnt>14?4:1),x=new Date(t.getFullYear(),t.getMonth(),t.getDate()+i),h=onDay(i);
@@ -417,7 +428,7 @@ function tip(el){
   TIP.style.left=Math.max(8,Math.min(innerWidth-b.width-8,r.left+r.width/2-b.width/2))+'px';
   TIP.style.top=(r.top-b.height-12>4?r.top-b.height-12:r.bottom+14)+'px';
 }
-for(const ev of['mouseover','focusin'])document.addEventListener(ev,e=>{const el=e.target.closest?.('button.seg,button.d');tip(el&&(ev==='mouseover'||el.matches(':focus-visible'))?el:null)});
+for(const ev of['mouseover','focusin'])document.addEventListener(ev,e=>{const el=e.target.closest?.('.seg[data-m],button.d');tip(el&&(ev==='mouseover'||e.target.matches(':focus-visible'))?el:null)});
 addEventListener('scroll',()=>tip(null),true);
 
 /* ---------- Motion ---------- */
@@ -696,6 +707,18 @@ document.addEventListener('click',e=>{
   else if(d.day)go({t:'search',day:+d.day});
   else if(d.go){const p=P(d.go);if(p)openP(p,d.gm,'set'in d)}
   else if(b.closest('.row'))openP(P(b.closest('.row').dataset.p),d.m);
+});
+$('#list').addEventListener('change',e=>{ // the current milestone is ticked off right in the list
+  if(!('tickm'in e.target.dataset)||locked)return;
+  const id=e.target.closest('.row').dataset.p,mid=e.target.closest('.seg').dataset.m,on=e.target.checked;
+  const set=v=>{const p=P(id),m=p?.milestones.find(m=>m.id===mid);if(!m)return;m.done=v;m.doneAt=v?Date.now():null;changed(p);return[p,m]};
+  const x=set(on);if(!x)return;
+  setTimeout(()=>{ // long enough to see the tick
+    main();$(`.row[data-p="${id}"] :is([data-tickm],.name)`)?.focus({preventScroll:true});
+    if(!on)return;const[p,m]=x;
+    if(p.status==='active'&&p.milestones.every(x=>x.done))toast('All milestones are done',()=>{const q=P(id);if(!q)return;q.status=tab='done';changed(q);render()},'Move to Done');
+    else toast(`“${m.title||'Untitled'}” done`,()=>{set(false);render()});
+  },280);
 });
 D.addEventListener('cancel',e=>{e.preventDefault();tryClose()});
 D.addEventListener('close',()=>{if(V&&!D.open)close()});
