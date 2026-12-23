@@ -28,7 +28,7 @@ nav{display:flex;gap:16px 40px;flex-wrap:wrap}
 nav button{position:relative}
 nav button:hover,.bar button:hover{color:var(--mute)}
 nav [aria-current=page]::after{content:"";position:absolute;left:0;right:0;bottom:-7px;height:1px;background:#fff}
-.tools{position:relative;display:flex;flex-wrap:wrap;gap:12px 16px;align-items:center;justify-content:space-between;padding:0 24px;margin:33px 0 28px}
+.tools{position:relative;display:flex;flex-wrap:wrap;gap:12px 16px;align-items:center;justify-content:space-between;padding:0 24px;margin:28px 0}
 #save{margin-left:auto;font-size:12px;line-height:15px;color:var(--dim)}
 #save.bad{color:var(--late)}
 .b{background:var(--grey);border-radius:8px;padding:8px 16px;font-weight:500;white-space:nowrap;text-align:center}
@@ -36,7 +36,7 @@ nav [aria-current=page]::after{content:"";position:absolute;left:0;right:0;botto
 .b.w{background:#fff;color:#000}.b.w:hover{background:#dcdce0}
 .b:disabled{opacity:.4;cursor:default}
 
-#days{display:flex;justify-content:space-between;gap:4px;padding:0 24px;margin-top:33px;overflow-x:clip}
+#days{display:flex;justify-content:space-between;gap:4px;padding:0 24px 33px;margin-top:33px;overflow-x:clip;border-bottom:1px solid #222228}
 .d{width:26px;flex:none;text-align:center;font-size:12px;line-height:15px;color:var(--dim);position:relative;padding-bottom:0}
 .d small{display:block;font-size:10px;line-height:12px;margin-top:2px}
 .d.today{color:#fff}.d.today,.d.has{font-weight:500}
@@ -44,7 +44,7 @@ button.d{color:var(--mute)}button.d:hover,button.d.today{color:#fff}
 .d i{position:absolute;left:50%;bottom:-8px;width:12px;height:3px;margin-left:-6px;background:var(--c)}
 
 #list{display:grid;gap:12px}
-.row{position:relative;background:var(--card);border-radius:8px;padding:24px;transition:background .15s}
+.row{position:relative;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:24px;transition:background .15s}
 .row:hover{background:#08080b}
 .top{display:flex;justify-content:space-between;gap:4px 24px}
 .who{display:flex;align-items:center;gap:8px;font-size:12px;line-height:15px;color:#cfcfd1;min-width:0}
@@ -169,11 +169,18 @@ input[type=date].unset:not(:focus){color:#7d7d82}
 .res:hover{background:#08080b}
 .res small{display:block;font-size:12px;line-height:15px;font-weight:400;color:var(--mute);margin-top:8px}
 .res i{display:block;height:5px;margin-top:12px;background:linear-gradient(var(--c) 0 0) 0/var(--w) 100% no-repeat #15151a}
-.di{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:8px;padding:16px 16px 16px 24px}
+.di{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:8px;padding:16px 16px 16px 24px;min-height:65px}
 .di>div{flex:1;min-width:0}
 .di input{width:100%;border:0;background:none;padding:0;font-weight:500;font-size:16px;line-height:20px;border-radius:4px}
 .di small{display:block;font-size:12px;line-height:15px;color:var(--mute);margin-top:4px}
 .err{color:var(--late)!important}
+.steps{display:flex;gap:6px;margin-top:16px}
+.steps i{flex:1;height:5px;background:#000}.steps i.on{background:var(--c)}
+.pick .icons{grid-template-columns:repeat(auto-fill,minmax(40px,1fr));gap:6px}
+.pick .big{background:var(--bg)}
+.grip{position:relative;width:24px;height:24px;margin-left:-8px;flex:none;display:grid;place-items:center;color:var(--mute);cursor:grab;touch-action:none}
+.grip::after{content:"";position:absolute;inset:-14px -8px -14px -16px}
+.grip:hover{color:#fff}
 .out .bar button,.out .tools,.out #days{display:none}
 .login{width:min(400px,100%);margin:12vh auto 0;display:grid;gap:16px;background:var(--card);border-radius:8px;padding:24px}
 .login h1{font:500 18px/22px Inter,system-ui,sans-serif;letter-spacing:-.014em;margin:0 0 8px}
@@ -182,14 +189,15 @@ input[type=date].unset:not(:focus){color:#7d7d82}
 #toast button{font-weight:500;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
 @media(max-width:760px){
   body{padding:12px}
-  .tools{margin:26px 0;padding:0 16px;gap:20px 8px}#save{position:absolute;left:16px;bottom:-20px}
-  #days{padding:0 12px;margin-top:24px}
+  .tools{margin:24px 0 30px;padding:0 16px;gap:20px 8px}#save{position:absolute;left:16px;bottom:-20px}
+  #days{padding:0 12px 26px;margin-top:24px}
   .bar,.row{padding:20px 16px}
   .seg.now{min-width:120px;max-width:180px}
   nav{gap:16px}
   .top{flex-direction:column;gap:8px}.info{order:1;flex-wrap:wrap}
   .m{padding:20px 16px}.mh{padding:0 16px}.mb{padding:0 16px 16px}
   .cols{grid-template-columns:1fr}
+  .pal{gap:6px}.pal button{width:29px;height:29px}
 }
 </style>
 </head>
@@ -218,7 +226,7 @@ const uid=()=>crypto.randomUUID().slice(0,8);
 const ML=['January','February','March','April','May','June','July','August','September','October','November','December'];
 const CHEV='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" aria-hidden="true"><path d="M5.500 9l6.500 6.500L18.500 9"/></svg>';
 const ICO=d=>`<svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.700" aria-hidden="true"><path d="${d}"/></svg>`;
-const XI=ICO('M2 2l10 10M12 2L2 12'),UP=ICO('M2.500 9L7 4.500 11.500 9'),DOWN=ICO('M2.500 5L7 9.500 11.500 5');
+const XI=ICO('M2 2l10 10M12 2L2 12'),GRIP='<svg width="10" height="16" viewBox="0 0 10 16" fill="currentColor" aria-hidden="true"><path d="M1 1h2.500v2.500H1zM6.500 1H9v2.500H6.500zM1 6.750h2.500v2.500H1zM6.500 6.750H9v2.500H6.500zM1 12.500h2.500V15H1zM6.500 12.500H9V15H6.500z"/></svg>';
 const D=$('#dlg'),TO=$('#toast'),TIP=$('#tip');
 let S={rev:0,projects:[]},tab='active',sort='own';
 let V=null; // what the dialog shows: {t:'project'|'settings'|'goal'|'review'|'search'|'account', …}
@@ -510,10 +518,10 @@ D.addEventListener('pointerdown',e=>{
 /* ---------- Drag to reorder: projects and milestones ---------- */
 let held=false;
 document.addEventListener('pointerdown',e=>{
-  if(e.button||e.pointerType==='touch'||locked||held)return;
-  const ms=!!e.target.closest('.mh'),el=ms?e.target.closest('.mi'):e.target.closest('.row');
+  if(e.button||e.pointerType==='touch'&&!e.target.closest('.grip')||locked||held)return;
+  const di=e.target.closest('.di'),ms=!!di||!!e.target.closest('.mh'),el=di||(ms?e.target.closest('.mi'):e.target.closest('.row'));
   if(!el||e.target.matches('input')||!ms&&sort!=='own')return;
-  const sel=ms?'.mi':'.row',key=ms?'m':'p',box=ms?D:document.scrollingElement,y0=e.clientY,s0=box.scrollTop,v=speed();
+  const sel=di?'.di':ms?'.mi':'.row',key=di?'k':ms?'m':'p',box=ms?D:document.scrollingElement,y0=e.clientY,s0=box.scrollTop,v=speed();
   let on=false,items,tops,at,to,step,y=y0,raf;
   const place=()=>{
     const min=tops[0]-tops[at],max=tops.at(-1)+items.at(-1).offsetHeight-el.offsetHeight-tops[at];
@@ -541,7 +549,8 @@ document.addEventListener('pointerdown',e=>{
     items.forEach(x=>x.sp.stop());
     const j=e.type==='pointercancel'?at:to;
     if(j!==at){
-      if(ms){const p=P(V.p),[x]=p.milestones.splice(at,1);p.milestones.splice(j,0,x);changed(p)}
+      if(di)V.items.splice(j,0,...V.items.splice(at,1));
+      else if(ms){const p=P(V.p),[x]=p.milestones.splice(at,1);p.milestones.splice(j,0,x);changed(p)}
       else{const vis=visible(),x=vis[at],o=vis[j];S.projects.splice(S.projects.indexOf(x),1);S.projects.splice(S.projects.indexOf(o)+(j>at?1:0),0,x);changed()}
     }
     main();if(ms){shown='';const t=D.scrollTop;draw();D.querySelector('.swap')?.classList.remove('swap');D.scrollTop=t}
@@ -598,20 +607,28 @@ const VIEWS={
       <div class="acts"><button class="b" data-act="up" ${sort==='own'?'':'disabled'}>Move up</button><button class="b" data-act="down" ${sort==='own'?'':'disabled'}>Move down</button><button class="b" data-act="delp">Delete project</button></div></div>
     <div class="foot"><button class="b w end" data-act="back">Done</button></div>`},
   goal(){
-    const n=V.pid?0:lines(V.goal).length;
-    return `<h2>What is your goal?</h2><p>Describe the result: what will be ready when this is finished?</p>
+    if(V.pid)return `<h2>What is your goal?</h2><p>Describe the result: what will be ready when this is finished?</p>
     <div class="card" style="margin-top:24px"><label class="f"><span>Goal</span><textarea class="in" data-w="goal">${esc(V.goal)}</textarea></label>
-    <label class="f"><span>Where are you now, and what limits you? (optional)</span><textarea class="in" data-w="now">${esc(V.now)}</textarea></label>
-    ${V.pid?'':`<label class="f"><span>Deadline (optional)</span>${date(V.due,'data-w="due"')}</label>`}</div>
-    ${V.msg?`<p class="err" role="alert">${esc(V.msg)}</p>`:''}${aiBox()}
-    <div class="foot">${V.ai==='busy'?'':`<button class="b" data-a="self">Write them myself</button><button class="b" data-a="split" ${n>1?'':'hidden'}>Create ${n} projects</button>`}${V.ai?'':'<button class="b w end" data-a="ai">Plan with AI</button>'}</div>
-    ${V.ai||WEB?'':'<p style="font-size:12px;line-height:15px;color:var(--mute)">With AI, your goal is sent to Claude and counts toward your plan’s usage limit.</p>'}`},
+    <label class="f"><span>Where are you now, and what limits you? (optional)</span><textarea class="in" data-w="now">${esc(V.now)}</textarea></label></div>
+    ${errHTML()}${aiBox()}
+    <div class="foot">${V.ai==='busy'?'':'<button class="b" data-a="self">Write them myself</button>'}${V.ai?'':'<button class="b w end" data-a="ai">Plan with AI</button>'}</div>${aiNote()}`;
+    const n=lines(V.goal).length;
+    return `<h2>What is your goal?</h2><p>Step 1 of 2: the goal and how the project looks</p>${stepsHTML(1)}
+    <div class="card" style="margin-top:24px"><label class="f"><span>What will be ready when this is finished?</span><textarea class="in" data-w="goal">${esc(V.goal)}</textarea></label>
+      <div class="cols"><label class="f"><span>Project or company name</span><input class="in" data-w="name" value="${esc(V.name)}" placeholder="${esc(firstLine())}"></label>
+      <label class="f"><span>Deadline (optional)</span>${date(V.due,'data-w="due"')}</label></div></div>
+    <div class="card pick" style="margin-top:8px;--c:${esc(V.color)}"><div class="hd" style="align-items:center"><button class="big" data-a="wupload" aria-label="Upload a logo">${iconHTML(V)}</button><div style="padding:0"><span class="lb">Logo or icon</span><div class="acts"><button class="b" data-a="wupload">Upload a logo</button>${V.icon?'<button class="b" data-a="wnoicon">Remove</button>':''}</div></div></div>
+      <div class="icons">${Object.keys(ICONS).map(k=>`<button data-a="wicon" data-k="${k}" aria-label="${k}" aria-pressed="${V.icon===k}">${svgI(k)}</button>`).join('')}</div>
+      <div><span class="lb">Color</span><div class="pal">${COLORS.map((c,i)=>`<button style="--k:${c}" data-a="wcolor" data-c="${c}" aria-label="${COLOR_NAMES[i]}" aria-pressed="${V.color===c}"></button>`).join('')}</div></div></div>
+    <input type="file" accept="image/*" data-file hidden>${errHTML()}
+    <div class="foot"><button class="b" data-a="split" ${n>1?'':'hidden'}>Create ${n} projects</button><button class="b w end" data-a="next">Next</button></div>`},
   review(){
-    return `<h2>${V.byAI?'Review the milestones':'Write the milestones'}</h2><p>${esc(V.goal)}</p>
-    ${V.pid?'':`<div class="card" style="margin-top:24px"><label class="f"><span>Project name</span><input class="in" data-w="name" value="${esc(V.name)}"></label></div>`}
-    <div class="ms" style="margin-top:${V.pid?24:8}px">${V.items.map((x,i)=>`<div class="di"><div><input data-wi="${i}" value="${esc(x.title)}" aria-label="Milestone ${i+1}">${x.detail?`<small>${esc(x.detail)}</small>`:''}</div><button class="ic" data-a="wup" data-i="${i}" ${i?'':'disabled'} aria-label="Move up">${UP}</button><button class="ic" data-a="wdown" data-i="${i}" ${i<V.items.length-1?'':'disabled'} aria-label="Move down">${DOWN}</button><button class="ic" data-a="wdel" data-i="${i}" aria-label="Remove">${XI}</button></div>`).join('')}
-      <input class="in" style="background:var(--card);padding:0 24px;min-height:57px;border-color:transparent" data-wnew placeholder="Add a milestone, then press Enter" aria-label="New milestone"></div>
-    <div class="foot"><button class="b" data-a="wback">Back</button><button class="b w end" data-a="save">${V.pid?'Add milestones':'Create project'}</button></div>`},
+    const nu=!V.pid;
+    return `${nu?`<div class="hd" style="--c:${esc(V.color)}"><div class="big" style="flex:none;padding:0">${iconHTML(V)}</div><div><h2>${esc(V.name.trim()||firstLine())}</h2><p style="margin-top:6px">Step 2 of 2: add the milestones</p></div></div>${stepsHTML(2)}`:`<h2>${V.byAI?'Review the milestones':'Write the milestones'}</h2><p>${esc(V.goal)}</p>`}
+    <div class="ms">${V.items.map((x,i)=>`<div class="di" data-k="${x.id}"><button class="grip" data-i="${i}" aria-label="Move milestone ${i+1}: drag, or press the up and down arrow keys">${GRIP}</button><div><input data-wi="${i}" value="${esc(x.title)}" aria-label="Milestone ${i+1}">${x.detail?`<small>${esc(x.detail)}</small>`:''}</div><button class="ic" data-a="wdel" data-i="${i}" aria-label="Remove">${XI}</button></div>`).join('')}
+      <input class="in" style="background:var(--card);padding:0 24px;min-height:57px;border-color:transparent" data-wnew value="${esc(V.draft)}" placeholder="Add a milestone, then press Enter" aria-label="New milestone"></div>
+    ${nu?errHTML()+aiBox():''}
+    <div class="foot"><button class="b" data-a="wback">Back</button>${nu&&!V.ai?'<button class="b" data-a="ai">Plan with AI</button>':''}<button class="b w end" data-a="save" ${V.ai==='busy'?'disabled':''}>${V.pid?'Add milestones':'Create project'}</button></div>${nu?aiNote():''}`},
   search(){
     return V.day!=null?`<h2>${long(new Date(today().getFullYear(),today().getMonth(),today().getDate()+V.day))}</h2><p>Due on this day</p><div class="ms" id="res">${resHTML()}</div>`
     :`<h2>Search</h2><p>Every project, milestone and note, whatever its status.</p><div class="ms"><input class="in" type="search" data-q value="${esc(V.q)}" placeholder="Type a word" aria-label="Search"><div class="ms" id="res" style="margin:0">${resHTML()}</div></div>`},
@@ -623,6 +640,9 @@ const VIEWS={
     <div class="card"><label class="f"><span>Order of projects</span><select class="in" data-sort>${[['own','My order'],['due','Next deadline'],['old','Longest untouched']].map(([k,v])=>`<option value="${k}" ${sort===k?'selected':''}>${v}</option>`).join('')}</select></label></div>
     <div class="card"><div>${WEB?'':'<span class="lb">A copy is also kept automatically every day, for 30 days.</span>'}<div class="acts"><button class="b" data-a="export">Download a copy</button>${WEB?'<button class="b" data-a="signout">Sign out</button>':''}</div></div></div></div>`}
 };
+const errHTML=()=>V.msg?`<p class="err" role="alert">${esc(V.msg)}</p>`:'';
+const aiNote=()=>V.ai||WEB?'':'<p style="font-size:12px;line-height:15px;color:var(--mute)">With AI, your goal is sent to Claude and counts toward your plan’s usage limit.</p>';
+const stepsHTML=n=>`<div class="steps" style="--c:${esc(V.color)}" aria-hidden="true"><i class="on"></i><i class="${n>1?'on':''}"></i></div>`;
 function aiBox(){
   if(V.ai==='busy')return `<div class="card" style="margin-top:8px" role="status">AI is planning the milestones. This can take a minute.<div><button class="b" data-a="stop">Stop</button></div></div>`;
   if(!['login','wait','missing'].includes(V.ai))return '';
@@ -681,7 +701,8 @@ function toast(text,fn,label='Undo'){
 const lines=s=>s.split(/\r?\n/).map(x=>x.replace(/^\s*(?:[-*•–]|\d+[.)])\s+/,'').trim()).filter(Boolean);
 const newM=title=>({id:uid(),title,due:'',note:'',done:false,doneAt:null,tasks:[]});
 const newP=o=>({id:uid(),name:'',goal:'',due:'',note:'',status:'active',color:COLORS[S.projects.length%COLORS.length],created:Date.now(),touched:Date.now(),milestones:[],...o});
-const newGoal=o=>({t:'goal',name:'',goal:'',now:'',due:'',items:[],msg:'',ai:'',...o});
+const newGoal=o=>({t:'goal',name:'',goal:'',now:'',due:'',icon:'',color:COLORS[S.projects.length%COLORS.length],items:[],draft:'',msg:'',ai:'',...o});
+const item=o=>({id:uid(),detail:'',steps:[],...o});
 function shift(a,i,j){if(i<0||j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]]}
 function addInner(el,items){
   const p=P(V.p);if(!items.length||!p)return;
@@ -689,13 +710,15 @@ function addInner(el,items){
   else p.milestones.find(m=>m.id===V.m).tasks.push(...items.map(text=>({id:uid(),text,done:false})));
   changed(p);render(`[data-new=${el.dataset.new}]`);
 }
-function addW(l){V.items.push(...l.map(title=>({title,detail:'',steps:[]})));draw('[data-wnew]')}
+function addW(l){V.items.push(...l.map(title=>item({title})));V.draft='';draw('[data-wnew]');D.querySelector('[data-wnew]').scrollIntoView({block:'nearest'})}
 const multi=el=>el.dataset?.new?l=>addInner(el,l):el.dataset&&'wnew'in el.dataset?addW:null;
 document.addEventListener('paste',e=>{const f=multi(e.target);if(!f)return;const l=lines(e.clipboardData.getData('text'));if(l.length>1){e.preventDefault();f(l)}});
 document.addEventListener('keydown',e=>{
   if(e.isComposing)return;
   const f=multi(e.target);
   if(e.key==='Enter'&&f){e.preventDefault();const l=lines(e.target.value);if(l.length)f(l)}
+  const g=e.target.closest?.('.grip'),k={ArrowUp:-1,ArrowDown:1}[e.key];
+  if(g&&k){e.preventDefault();const i=+g.dataset.i,x=V.items[i];shift(V.items,i,i+k);draw(`.di[data-k="${x.id}"] .grip`)}
   if(e.key==='k'&&(e.metaKey||e.ctrlKey)&&!V&&!locked){e.preventDefault();go({t:'search',q:''},'[data-q]')}
 });
 document.addEventListener('click',e=>{
@@ -724,12 +747,13 @@ D.addEventListener('cancel',e=>{e.preventDefault();tryClose()});
 D.addEventListener('close',()=>{if(V&&!D.open)close()});
 D.addEventListener('pointerdown',e=>{const r=D.getBoundingClientRect();if(e.target===D&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))tryClose()});
 function tryClose(){ // text typed for a new project isn't lost to a stray click
-  if((V.t==='goal'||V.t==='review')&&(V.goal.trim()||V.items.length)){const w=V;close();toast('Not created',()=>go({...w,ai:'',msg:''}),'Continue');return}
+  if((V.t==='goal'||V.t==='review')&&(V.goal.trim()||V.name.trim()||V.icon||V.items.length||V.draft.trim())){const w=V;close();toast('Not created',()=>go({...w,ai:'',msg:''}),'Continue');return}
   close();
 }
 D.addEventListener('input',e=>{
   const el=e.target,d=el.dataset;
-  if(d.w){V[d.w]=el.value;if(d.w==='goal'){const n=V.pid?0:lines(V.goal).length,b=D.querySelector('[data-a=split]');if(b){b.hidden=n<2;b.textContent=`Create ${n} projects`}}if(el.type==='date')el.classList.toggle('unset',!el.value);return}
+  if(d.w){V[d.w]=el.value;if(V.msg){V.msg='';D.querySelector('.err')?.remove()}if(d.w==='goal'){const n=V.pid?0:lines(V.goal).length,b=D.querySelector('[data-a=split]');if(b){b.hidden=n<2;b.textContent=`Create ${n} projects`}const q=D.querySelector('[data-w=name]');if(q)q.placeholder=firstLine()}if(el.type==='date')el.classList.toggle('unset',!el.value);return}
+  if('wnew'in d){V.draft=el.value;return}
   if(d.wi){V.items[d.wi].title=el.value;return}
   if('q'in d){V.q=el.value;$('#res').innerHTML=resHTML();return}
   if('sort'in d){sort=el.value;try{localStorage.sort=sort}catch{}main();return}
@@ -774,11 +798,12 @@ D.addEventListener('click',e=>{
 
 D.addEventListener('change',async e=>{ // logo: shrunk to 128 px and kept with the project
   const f=e.target.dataset&&'file'in e.target.dataset&&e.target.files[0];if(!f)return;
-  const id=V.p,u=URL.createObjectURL(f);
+  const w0=V,id=V.p,u=URL.createObjectURL(f);
   try{
     const im=new Image();im.src=u;await im.decode();
     const w=im.naturalWidth||128,h=im.naturalHeight||128,k=128/Math.max(w,h),c=document.createElement('canvas');c.width=c.height=128;
     const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(im,(128-w*k)/2,(128-h*k)/2,w*k,h*k);
+    if(w0.t==='goal'||w0.t==='review'){w0.icon=c.toDataURL('image/png');if(V===w0)draw('[data-a=wupload]');return}
     const p=P(id);if(!p)return;
     p.icon=c.toDataURL('image/png');changed(p);render();
   }catch{toast('This image couldn’t be opened. Try a PNG, JPG or SVG.')}
@@ -788,7 +813,7 @@ D.addEventListener('change',async e=>{ // logo: shrunk to 128 px and kept with t
 /* ---------- New project: goal first, then milestones ---------- */
 let ask=null,poll=null;
 function stopAI(){ask?.abort();clearTimeout(poll)}
-const promptText=()=>{const ex=V.pid?P(V.pid)?.milestones||[]:[];return `My goal: ${V.goal}${V.now?`\nWhere I am now: ${V.now}`:''}${ex.length?`\nI already have: ${ex.map(m=>m.title).join('; ')}`:''}\n\nBreak this goal into 4-8 milestones, in order. Each must be a checkable result, at most 6 words. Return only the list, one per line, with no other text.`};
+const promptText=()=>{const ex=V.pid?P(V.pid)?.milestones||[]:V.items.filter(x=>x.title.trim());return `My goal: ${V.goal.trim()||V.name}${V.now?`\nWhere I am now: ${V.now}`:''}${ex.length?`\nI already have: ${ex.map(m=>m.title).join('; ')}`:''}\n\nBreak this goal into 4-8 milestones, in order. Each must be a checkable result, at most 6 words. Return only the list, one per line, with no other text.`};
 const aiState=()=>api('/api/ai').then(r=>r.json()).then(b=>b.state||'login',()=>'missing');
 async function account(w){
   api('/api/cloud').then(r=>r.json()).then(c=>{if(V===w){V.cloud=c.state;V.cloudErr=c.error;draw()}},()=>{});
@@ -799,11 +824,11 @@ async function askAI(){
     const st=await(await api('/api/ai',{signal:ask.signal})).json();
     if(V!==w)return;
     if(st.state!=='ready'){V.ai=st.state||'login';return draw('[data-a=login]')}
-    const ex=V.pid?P(V.pid).milestones.map(m=>({title:m.title,done:m.done})):[];
-    const r=await fetch('/api/ai/plan',{method:'POST',signal:ask.signal,headers:{'Content-Type':'application/json'},body:JSON.stringify({goal:V.goal,now:V.now,existing:ex})});
+    const ex=V.pid?P(V.pid).milestones.map(m=>({title:m.title,done:m.done})):V.items.filter(x=>x.title.trim()).map(x=>({title:x.title,done:false}));
+    const r=await fetch('/api/ai/plan',{method:'POST',signal:ask.signal,headers:{'Content-Type':'application/json'},body:JSON.stringify({goal:V.goal.trim()||V.name,now:V.now,existing:ex})});
     const b=await r.json();if(V!==w)return;
     if(!r.ok){if(b.code==='login'){V.ai='login';return draw()}throw Error(b.error)}
-    Object.assign(V,{ai:'',t:'review',byAI:true,items:b.milestones,name:V.name||b.name});draw('[data-a=save]');
+    Object.assign(V,{ai:'',t:'review',byAI:true,items:[...V.pid?[]:V.items,...b.milestones.map(item)],name:V.name||b.name});draw('[data-a=save]');
   }catch(e){
     if(V!==w)return;V.ai='';
     if(e.name!=='AbortError')V.msg=e.message==='timeout'?'AI didn’t answer in time. Try again or write them yourself.':`AI couldn’t plan this (${e.message}). Try again or write them yourself.`;
@@ -814,7 +839,7 @@ async function waitLogin(w,n=0){
   if(V!==w||V.ai!=='wait')return;
   const s=await aiState();
   if(V!==w||V.ai!=='wait')return;
-  if(s==='ready'){if(V.t==='goal')return askAI();V.ai=s;return draw()}
+  if(s==='ready'){if(V.t==='goal'||V.t==='review')return askAI();V.ai=s;return draw()}
   if(n>100){V.ai='login';return draw()}
   poll=setTimeout(()=>waitLogin(w,n+1),3000);
 }
@@ -826,20 +851,24 @@ D.addEventListener('click',async e=>{
   if(a==='signout')return signOut();
   if(a==='login'){const w=V;V.ai='wait';draw();await fetch('/api/ai/login',{method:'POST'}).catch(()=>{});clearTimeout(poll);return waitLogin(w)}
   if(a==='export'){const u=URL.createObjectURL(new Blob([JSON.stringify(S,null,2)],{type:'application/json'}));Object.assign(document.createElement('a'),{href:u,download:`pacetrack-${new Date().toLocaleDateString('sv')}.json`}).click();setTimeout(()=>URL.revokeObjectURL(u),5000);return}
-  if(['ai','self','copy'].includes(a)&&!V.goal.trim()){V.msg='Write your goal first.';return draw('[data-w=goal]')}
+  if(['ai','self','copy'].includes(a)&&!V.goal.trim()&&!V.name.trim()){V.msg='Write your goal first.';return draw('[data-w=goal]')}
+  if(a==='next'){if(!V.goal.trim()&&!V.name.trim()){V.msg='Write your goal first.';return draw('[data-w=goal]')}V.msg='';V.t='review';return draw('[data-wnew]')}
+  if(a==='wupload')return D.querySelector('[data-file]').click();
+  if(a==='wicon'){V.icon=V.icon===b.dataset.k?'':b.dataset.k;return draw(`[data-k="${b.dataset.k}"]`)}
+  if(a==='wnoicon'){V.icon='';return draw('[data-a=wupload]')}
+  if(a==='wcolor'){V.color=b.dataset.c;return draw(`[data-c="${V.color}"]`)}
   if(a==='ai')return askAI();
   if(a==='split'){const l=lines(V.goal);S.projects.push(...l.map((name,k)=>newP({name,color:COLORS[(S.projects.length+k)%COLORS.length]})));tab='active';changed();V=null;render();return toast(`${l.length} projects created`)}
   if(a==='copy'){const w=V;try{await navigator.clipboard.writeText(promptText());if(V!==w)return;V.ai='';V.t='review';V.name||=firstLine();draw('[data-wnew]');toast('Copied. Paste it into an AI chat, then paste the answer into the last field here.')}catch{V.msg='Couldn’t copy.';draw()}return}
   if(a==='self'){clearTimeout(poll);Object.assign(V,{ai:'',msg:'',t:'review',byAI:false});V.name||=firstLine();return draw('[data-wnew]')}
-  if(a==='wback'){V.t='goal';return draw('[data-w=goal]')}
-  if(a==='wup'||a==='wdown'){shift(V.items,i,i+(a==='wup'?-1:1));return draw()}
+  if(a==='wback'){stopAI();V.ai=V.msg='';V.t='goal';return draw('[data-w=goal]')}
   if(a==='wdel'){V.items.splice(i,1);return draw('[data-wnew]')}
   if(a==='save'){
-    const rest=lines(D.querySelector('[data-wnew]').value).map(title=>({title,detail:'',steps:[]}));
+    const rest=lines(V.draft).map(title=>item({title}));
     const ms=[...V.items,...rest].filter(x=>x.title.trim()).map(x=>({...newM(x.title.trim()),note:x.detail,tasks:x.steps.map(text=>({id:uid(),text,done:false}))}));
     const w=V;let p=w.pid&&P(w.pid);
     if(w.pid&&!p){close();return toast('This project was already deleted.')}
-    if(!p){p=newP({name:w.name.trim()||firstLine(),due:w.due});S.projects.push(p);tab='active'}
+    if(!p){p=newP({name:w.name.trim()||firstLine(),due:w.due,icon:w.icon,color:w.color});S.projects.push(p);tab='active'}
     p.goal=w.goal.trim();if(w.now.trim())p.note=[p.note,w.now.trim()].filter(Boolean).join('\n\n');
     p.milestones.push(...ms);changed(p);
     if(w.pid){V={t:'project',p:p.id,m:null};return render()}
