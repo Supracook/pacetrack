@@ -79,8 +79,8 @@ dialog.leaving{display:block;position:fixed;inset:0;margin:auto;height:fit-conte
 .lift{z-index:2;position:relative;box-shadow:0 12px 32px rgb(0 0 0/.6),0 0 0 1px var(--line);cursor:grabbing}
 .lift *{cursor:grabbing!important}
 body.dragging{user-select:none;-webkit-user-select:none}
-#list.in .row{animation:up var(--st,.4s) var(--sp,ease-out) backwards;animation-delay:calc(var(--i)*35ms)}
-#list.in .seg.on{animation:fill var(--st,.4s) var(--sp,ease-out) backwards;animation-delay:calc(var(--i)*35ms + var(--j)*50ms + 80ms)}
+#list.enter .row{animation:up var(--st,.4s) var(--sp,ease-out) backwards;animation-delay:calc(var(--i)*35ms)}
+#list.enter .seg.on{animation:fill var(--st,.4s) var(--sp,ease-out) backwards;animation-delay:calc(var(--i)*35ms + var(--j)*50ms + 80ms)}
 .seg.fresh{animation:fill var(--st,.4s) var(--sp,ease-out)}
 .seg.on{transform-origin:left}
 .swap{animation:up var(--st,.4s) var(--sp,ease-out)}
@@ -94,7 +94,7 @@ body.dragging{user-select:none;-webkit-user-select:none}
 @keyframes toast{from{opacity:0;transform:translate(-50%,10px)}}
 @media(prefers-reduced-motion:reduce){ /* gentler, not absent: only short fades remain */
   *,*::before,*::after{animation-name:none!important;transition-property:color,background-color,border-color,opacity!important}
-  #list.in .row,.swap,#toast:not([hidden]),#tip:not([hidden]){animation:fade .2s ease!important}
+  #list.enter .row,.swap,#toast:not([hidden]),#tip:not([hidden]){animation:fade .2s ease!important}
   .b:active,.x:active,.ic:active,.res:active,.big:active,.icons button:active,.pal button:active{transform:none}
 }
 @media(prefers-reduced-transparency:reduce){.bar.over{background:#000;-webkit-backdrop-filter:none;backdrop-filter:none}}
@@ -315,7 +315,7 @@ function main(){
     const c=`${x.getDate()}<small>${ML[x.getMonth()].slice(0,3)}</small>`,cl=`d ${i?'':'today'} ${h.length?'has':''}`;
     return h.length?`<button class="${cl}" data-day="${i}" aria-label="${long(x)}: ${h.length} due">${c}<i style="--c:${esc(col(h[0].p))}"></i></button>`:`<div class="${cl}" ${i?'':'aria-current="date"'}>${c}</div>`}).join('');
   const v=visible();
-  if(!locked&&listed!==tab){listed=tab;const l=$('#list');l.classList.remove('in');void l.offsetWidth;l.classList.add('in');clearTimeout(l.t);l.t=setTimeout(()=>l.classList.remove('in'),1200)}
+  if(!locked&&listed!==tab){listed=tab;const l=$('#list');l.classList.remove('enter');void l.offsetWidth;l.classList.add('enter');clearTimeout(l.t);l.t=setTimeout(()=>l.classList.remove('enter'),1200)}
   $('#list').innerHTML=locked?'':v.map(rowHTML).join('')||(tab==='active'?`<div class="none"><b>Nothing in progress</b>Add a task, write its goal, and split it into milestones.</div>`:`<div class="none"><b>No ${tab} projects</b>Open a project and change its status in Project settings.</div>`);
   if(!locked)seen=new Set(S.projects.flatMap(p=>p.milestones.filter(m=>m.done).map(m=>m.id)));
 }
