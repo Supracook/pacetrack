@@ -95,7 +95,7 @@ const server = http.createServer((req, res) => {
   const origin = req.headers.origin;
   if (origin && !HOSTS.some(h => origin === `http://${h}`)) return json(403, { error: 'origin' });
 
-  if (req.method === 'GET' && req.url === '/') {
+  if (req.method === 'GET' && (req.url === '/' || req.url === '/?web')) {
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
     return res.end(fs.readFileSync(path.join(__dirname, 'index.html')));
   }
