@@ -24,7 +24,7 @@ button{cursor:pointer;border:0;background:none;padding:0;text-align:left}
 .bar.over{background:rgb(21 21 25/.72);border-color:var(--line);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);box-shadow:0 10px 30px rgb(0 0 0/.45)}
 .logo{display:flex;align-items:center;height:17px}
 .logo svg{display:block;overflow:visible}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:var(--pad) var(--pad) 4px}
+.head,#nav{margin-left:var(--pad);margin-right:var(--pad)}
 .head{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px}
 h1,.m h2,.m .bare.t{font:800 22px/28px Inter,system-ui,sans-serif;letter-spacing:-.02em;margin:0;overflow-wrap:anywhere}
 #save{margin-left:auto;font-size:12px;line-height:16px;color:var(--dim)}
@@ -58,12 +58,14 @@ button.d{color:var(--mute)}button.d:hover,button.d.today{color:#fff}
 .set b,.f>span,.lb{display:block;font-weight:500;overflow-wrap:anywhere}
 .set small,.f small{display:block;font-size:14px;line-height:20px;color:var(--mute);margin-top:4px;overflow-wrap:anywhere}
 
-.row{position:relative;padding:22px 0;background:var(--panel)}
-.row+.row{border-top:1px solid var(--line)}
+#list{display:grid;gap:12px;margin-top:20px}
+.row,.none,.login{background:var(--panel);border:1px solid var(--line);border-radius:12px}
+.row{position:relative;padding:22px var(--pad);transition:border-color .15s}
+.row:hover{border-color:var(--edge)}
 .top{display:flex;align-items:center;gap:14px}
 .tx{flex:1;min-width:0}
 .name{display:block;font-weight:500;overflow-wrap:anywhere}
-.name::after{content:"";position:absolute;inset:0}
+.name::after{content:"";position:absolute;inset:0;border-radius:12px}
 .row:hover .name{text-decoration:underline;text-decoration-color:var(--dim);text-underline-offset:4px}
 .sub{margin:2px 0 0;color:var(--mute);overflow-wrap:anywhere}
 .info{display:flex;gap:4px 24px;white-space:nowrap;flex:none}
@@ -99,7 +101,7 @@ button.big:hover{background-color:var(--soft2)}
   .seg[data-m]:not(.now):hover input{visibility:visible}
   .seg[data-m]:not(.now):hover small{display:block;top:5px;left:32px;right:12px;font-size:inherit;font-weight:500;line-height:20px;color:#fff;animation:fade .15s ease-out}
 }
-.none{padding:48px 0;text-align:center;color:var(--mute)}
+.none{padding:48px var(--pad);text-align:center;color:var(--mute)}
 .none b{display:block;color:#fff;font-weight:500;margin-bottom:4px}
 #tip{position:fixed;z-index:3;pointer-events:none;background:var(--panel);border:1px solid var(--edge);border-radius:8px;padding:10px 12px;max-width:260px;font-weight:500;overflow-wrap:anywhere;box-shadow:0 12px 32px rgb(0 0 0/.5)}
 #tip small{display:block;font-size:12px;line-height:15px;font-weight:400;color:var(--mute);margin-top:4px}
@@ -157,6 +159,8 @@ body.dragging{user-select:none;-webkit-user-select:none}
 .pal button{width:30px;height:30px;border-radius:7px;background:var(--k)}
 .pal [aria-pressed=true],.icons [aria-pressed=true]{box-shadow:0 0 0 2px var(--panel),0 0 0 4px var(--blue)}
 
+.row.lift{border-radius:12px;box-shadow:0 16px 40px rgb(0 0 0/.6)}
+#res .none{border:0;padding:40px 0}
 .mi{background:var(--panel)}
 .mi+.mi,.di+.di{border-top:1px solid var(--line)}
 .mh{display:flex;align-items:center;gap:14px;min-height:72px}
@@ -200,7 +204,7 @@ input[type=date].unset:not(:focus){color:#74747c}
 .di>div{flex:1;min-width:0}
 .di input{width:100%;border:0;background:none;padding:0;font-weight:500}
 .di small{display:block;font-size:14px;line-height:20px;color:var(--mute);margin-top:2px}
-.row.cur{border-radius:10px;border-color:transparent;background:var(--soft);box-shadow:0 0 0 12px var(--soft);z-index:1}
+.row.cur{border-color:var(--blue);box-shadow:0 0 0 1px var(--blue)}
 #menu{position:fixed;inset:auto;z-index:6;margin:0;width:max-content;min-width:220px;max-width:min(320px,calc(100vw - 16px));max-height:calc(100dvh - 16px);overflow:auto;padding:6px;background:var(--panel);color:#fff;border:1px solid var(--edge);border-radius:12px;box-shadow:0 12px 32px rgb(0 0 0/.6)}
 #menu:popover-open{animation:fade .1s ease-out}
 .cmd{display:flex;align-items:center;gap:16px;width:100%;padding:8px 12px;border-radius:7px}
@@ -223,7 +227,7 @@ kbd{font:inherit;color:var(--mute);white-space:nowrap}
 .grip::after{content:"";position:absolute;inset:-14px -8px -14px -16px}
 .grip:hover{color:#fff}
 .out .bar button,.out .head,.out #nav,.out #days{display:none}
-.out .panel{width:min(460px,100%);margin:9vh auto 0;padding-bottom:0}
+.login{width:min(460px,100%);margin:9vh auto 0;padding:var(--pad) var(--pad) 0}
 .login .f{padding-top:20px}.login .err:empty{padding:0}.login p{margin:12px 0 0}
 .login .foot{margin-top:20px;border-radius:0 0 12px 12px}
 .drop{outline:2px dashed var(--blue)!important;outline-offset:-8px}
@@ -463,7 +467,7 @@ function main(){
     return h.length?`<button class="${cl}" data-day="${i}" aria-label="${long(x)}: ${h.length} due">${c}<i style="--c:${esc(col(h[0].p))}"></i></button>`:`<div class="${cl}" ${i?'':'aria-current="date"'}>${c}</div>`}).join('');
   const v=visible();
   if(!locked&&listed!==tab){listed=tab;const l=$('#list');l.classList.remove('enter');void l.offsetWidth;l.classList.add('enter');clearTimeout(l.t);l.t=setTimeout(()=>l.classList.remove('enter'),1200)}
-  $('#list').innerHTML=locked?'':v.map(rowHTML).join('')||(tab==='active'?`<div class="none"><b>Nothing in progress</b>Add a task, write its goal, and split it into milestones.</div>`:`<div class="none"><b>No ${tab} projects</b>Open a project and change its status in Project settings.</div>`);
+  $('#list').innerHTML=locked?'':v.map(rowHTML).join('')||(tab==='active'?`<div class="none"><b>Nothing in progress</b>Add a task, write its goal, and split it into milestones.</div>`:`<div class="none"><b>No ${tab} projects</b>Open a project and change its status in Details.</div>`);
   if(!locked)seen=new Set(S.projects.flatMap(p=>p.milestones.filter(m=>m.done).map(m=>m.id)));
 }
 addEventListener('resize',()=>main());
