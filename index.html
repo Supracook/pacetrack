@@ -448,17 +448,13 @@ function main(){
 addEventListener('resize',()=>main());
 function tip(el){
   if(!el){TIP.hidden=true;return}
-  let h;
-  if(el.dataset.day)h=onDay(+el.dataset.day).map(({p,m})=>`${esc(m?m.title:p.name)}<small>${m?esc(p.name):'Project deadline'}</small>`).join('');
-  else{const p=P(el.closest('.row').dataset.p),m=p?.milestones.find(m=>m.id===el.dataset.m);if(!m)return;
-    const s=[m.done?`Done${m.doneAt?' '+long(new Date(m.doneAt)):''}`:m===nowM(p)?'Current':'Up next',m.due&&!m.done?dueText(left(m.due)):'',m.tasks.length&&!m.done?`${m.tasks.filter(t=>t.done).length}/${m.tasks.length} steps`:''].filter(Boolean).join(' · ');
-    h=`${esc(m.title)||'Untitled'}<small>${s}</small>`}
+  const h=onDay(+el.dataset.day).map(({p,m})=>`${esc(m?m.title:p.name)}<small>${m?esc(p.name):'Project deadline'}</small>`).join('');
   TIP.innerHTML=h;TIP.hidden=false;
   const r=el.getBoundingClientRect(),b=TIP.getBoundingClientRect();
   TIP.style.left=Math.max(8,Math.min(innerWidth-b.width-8,r.left+r.width/2-b.width/2))+'px';
   TIP.style.top=(r.top-b.height-12>4?r.top-b.height-12:r.bottom+14)+'px';
 }
-for(const ev of['mouseover','focusin'])document.addEventListener(ev,e=>{const el=e.target.closest?.('.seg[data-m],button.d');tip(el&&(ev==='mouseover'||e.target.matches(':focus-visible'))?el:null)});
+for(const ev of['mouseover','focusin'])document.addEventListener(ev,e=>{const el=e.target.closest?.('button.d');tip(el&&(ev==='mouseover'||e.target.matches(':focus-visible'))?el:null)});
 addEventListener('scroll',()=>tip(null),true);
 
 /* ---------- Motion ---------- */
