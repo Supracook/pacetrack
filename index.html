@@ -60,20 +60,25 @@ button.d{color:var(--mute)}button.d:hover,button.d.today{color:#fff}
 .late{color:var(--late)}
 .segs{display:flex;align-items:flex-start;gap:6px;margin-top:8px}
 .seg{flex:1 1 0;min-width:0;position:relative;z-index:1;text-align:left;container-type:inline-size}
-.seg::after{content:"";position:absolute;inset:-12px -3px}
-.seg i{display:block;height:5px;margin:11px 0 6px;background:#15151a;transition:transform .15s,background-color .15s}
+.seg:not(.now) button::after{content:"";position:absolute;inset:-12px -3px}
+.seg:not(.now){height:34px;transition:min-width .2s ease-out}
+.seg i{position:absolute;left:0;right:0;top:11px;height:5px;background:#15151a;transition:top .15s ease-out,height .15s ease-out,background-color .15s}
+.seg:not(.now) button{position:absolute;inset:0;text-align:left}
 .seg.on i{background:var(--c)}
 .seg.now{flex:none;min-width:180px;max-width:280px;height:27px;display:flex;align-items:center;background:#262627;container-type:normal;transition:background-color .15s}
 .seg.now:hover{background:#303032}
-.seg.now::after{content:none}
 .seg.now button{flex:1;min-width:0;height:100%;padding:0 12px 0 8px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.seg.now input{width:17px;height:17px;margin-left:8px;background-size:13px;position:relative}
-.seg.now input::after{content:"";position:absolute;inset:-6px -5px -6px -9px}
-.seg small{display:block;font-size:10px;line-height:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:color .15s}
-@container(max-width:36px){.seg small{display:none}}
-button.seg:hover i{transform:scaleY(1.8)}
-button.seg:hover small{color:#fff}
-button.seg:not(.on):hover i{background:var(--grey)}
+.seg input[type=checkbox]{width:17px;height:17px;margin-left:8px;background-size:13px;position:relative}
+.seg:not(.now) input{position:absolute;top:5px;z-index:1;visibility:hidden}
+.seg input::after{content:"";position:absolute;inset:-6px -5px -6px -9px}
+.seg small{position:absolute;left:0;right:0;top:22px;font-size:10px;line-height:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:color .15s}
+@container(max-width:28px){.seg small{display:none}}
+@media(hover:hover){ /* under the mouse, a milestone opens into the same chip as the current one */
+  .seg[data-m]:not(.now):hover{min-width:min(180px,45%)}
+  .seg[data-m]:not(.now):hover i{top:0;height:27px;background:#262627}
+  .seg[data-m]:not(.now):hover input{visibility:visible}
+  .seg[data-m]:not(.now):hover small{display:block;top:4px;left:33px;right:12px;font-size:inherit;line-height:19px;color:#fff;animation:fade .15s ease-out}
+}
 .none{background:var(--card);border-radius:8px;padding:48px 24px;text-align:center;color:var(--mute)}
 .none b{display:block;color:#fff;font-weight:500;font-size:18px;line-height:22px;margin-bottom:8px}
 #tip{position:fixed;z-index:3;pointer-events:none;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;max-width:260px;font-weight:500;overflow-wrap:anywhere}
@@ -150,6 +155,7 @@ input[type=checkbox]:checked{border-color:var(--ok);background-color:var(--ok);b
 textarea{field-sizing:content;resize:vertical;display:block}
 textarea.in{min-height:70px;max-height:300px}
 select.in{appearance:none;-webkit-appearance:none;padding-right:36px;background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23fff' stroke-width='1.800'%3E%3Cpath d='M1 1l5 5 5-5'/%3E%3C/svg%3E") right 14px center no-repeat}
+input[type=date].in{height:41px}
 input[type=date].unset:not(:focus){color:#7d7d82}
 .card{background:var(--card);border-radius:8px;padding:24px;display:grid;gap:16px}
 .st{display:flex;align-items:center;gap:12px;padding:6px 0}
@@ -190,7 +196,9 @@ kbd{font:inherit;font-size:12px;line-height:15px;color:var(--mute);white-space:n
 .steps{display:flex;gap:6px;margin-top:16px}
 .steps i{flex:1;height:5px;background:#000}.steps i.on{background:var(--c)}
 .pick .icons{grid-template-columns:repeat(auto-fill,minmax(40px,1fr));gap:6px}
-.pick .big{background:var(--bg)}
+.pick{display:grid;gap:16px;margin-top:24px}
+.pick .icons button:not(:hover,[aria-pressed=true]){background:var(--card)}
+.pick .pal [aria-pressed=true]{box-shadow:0 0 0 2px var(--bg),0 0 0 3px #fff}
 .grip{position:relative;width:24px;height:24px;margin-left:-8px;flex:none;display:grid;place-items:center;color:var(--mute);cursor:grab;touch-action:none}
 .grip::after{content:"";position:absolute;inset:-14px -8px -14px -16px}
 .grip:hover{color:#fff}
@@ -419,7 +427,7 @@ function rowHTML(p,i0){
     <div class="top"><div class="who">${iconHTML(p)}<span>${esc(p.name)||'Untitled'}</span></div><div class="info">${l}<div><span>Deadline:</span>${dl?long(asDate(dl)):'Not set'}</div></div></div>
     <button class="name" data-act="open">${now?esc(now.title)||'Untitled':p.milestones.length?'All milestones done':'No milestones yet'}</button>
     <p class="sub">${nextHTML(p,now)}</p>
-    <div class="segs">${p.milestones.map((m,j)=>m===now?`<div class="seg now" data-m="${m.id}"><input type="checkbox" data-tickm aria-label="Done: ${esc(m.title)||'Untitled'}"><button data-act="ms" data-m="${m.id}" aria-label="${esc(m.title)||'Untitled'}, current">${esc(m.title)||'Untitled'}</button></div>`:`<button class="seg ${m.done?'on':''} ${m.done&&seen&&!seen.has(m.id)?'fresh':''}" style="--j:${j}" data-act="ms" data-m="${m.id}" aria-label="${esc(m.title)||'Untitled'}, ${m.done?'done':'not done'}"><i></i>${m.done?`<small>${esc(m.title)||'Untitled'}</small>`:''}</button>`).join('')||'<span class="seg"><i></i></span>'}</div></article>`;
+    <div class="segs">${p.milestones.map((m,j)=>m===now?`<div class="seg now" data-m="${m.id}"><input type="checkbox" data-tickm aria-label="Done: ${esc(m.title)||'Untitled'}"><button data-act="ms" data-m="${m.id}" aria-label="${esc(m.title)||'Untitled'}, current">${esc(m.title)||'Untitled'}</button></div>`:`<div class="seg ${m.done?'on':''} ${m.done&&seen&&!seen.has(m.id)?'fresh':''}" style="--j:${j}" data-m="${m.id}"><i></i><input type="checkbox" data-tickm ${m.done?'checked':''} aria-label="Done: ${esc(m.title)||'Untitled'}"><button data-act="ms" data-m="${m.id}" aria-label="${esc(m.title)||'Untitled'}, ${m.done?'done':'not done'}"><small>${esc(m.title)||'Untitled'}</small></button></div>`).join('')||'<span class="seg"><i></i></span>'}</div></article>`;
 }
 let seen=null,listed=''; // what was already on screen, so that only changes are animated
 const calm=matchMedia('(prefers-reduced-motion:reduce)');
@@ -629,10 +637,10 @@ const VIEWS={
     <div class="foot">${V.ai==='busy'?'':'<button class="b" data-a="self">Write them myself</button>'}${V.ai?'':'<button class="b w end" data-a="ai">Plan with AI</button>'}</div>${aiNote()}`;
     const n=lines(V.goal).length;
     return `<h2>What is your goal?</h2><p>Step 1 of 2: ${V.old?'your draft':'the goal and how the project looks'}</p>${stepsHTML(1)}
-    <div class="card" style="margin-top:24px"><label class="f"><span>What will be ready when this is finished?</span><textarea class="in" data-w="goal">${esc(V.goal)}</textarea></label>
-      <div class="cols"><label class="f"><span>Project or company name</span><input class="in" data-w="name" value="${esc(V.name)}" placeholder="${esc(firstLine())}"></label>
-      <label class="f"><span>Deadline (optional)</span>${date(V.due,'data-w="due"')}</label></div></div>
-    <div class="card pick" style="margin-top:8px;--c:${esc(V.color)}"><div class="hd" style="align-items:center"><button class="big" data-a="wupload" aria-label="Upload a logo">${iconHTML(V)}</button><div style="padding:0"><span class="lb">Logo or icon</span><div class="acts"><button class="b" data-a="wupload">Upload a logo</button>${V.icon?'<button class="b" data-a="wnoicon">Remove</button>':''}</div></div></div>
+    <div class="pick" style="--c:${esc(V.color)}"><label class="f"><span>Project or company name</span><input class="in" data-w="name" value="${esc(V.name)}" placeholder="${esc(firstLine())}"></label>
+      <label class="f"><span>What will be ready when this is finished?</span><textarea class="in" data-w="goal">${esc(V.goal)}</textarea></label>
+      <label class="f"><span>Deadline (optional)</span>${date(V.due,'data-w="due"')}</label>
+      <div class="hd" style="align-items:center"><button class="big" data-a="wupload" aria-label="Upload a logo">${iconHTML(V)}</button><div style="padding:0"><span class="lb">Logo or icon</span><div class="acts"><button class="b" data-a="wupload">Upload a logo</button>${V.icon?'<button class="b" data-a="wnoicon">Remove</button>':''}</div></div></div>
       <div class="icons">${Object.keys(ICONS).map(k=>`<button data-a="wicon" data-k="${k}" aria-label="${k}" aria-pressed="${V.icon===k}">${svgI(k)}</button>`).join('')}</div>
       <div><span class="lb">Color</span><div class="pal">${COLORS.map((c,i)=>`<button style="--k:${c}" data-a="wcolor" data-c="${c}" aria-label="${COLOR_NAMES[i]}" aria-pressed="${V.color===c}"></button>`).join('')}</div></div></div>
     <input type="file" accept="image/*" data-file hidden>${errHTML()}
@@ -758,8 +766,20 @@ document.addEventListener('click',e=>{
 $('#list').addEventListener('change',e=>{ // the current milestone is ticked off right in the list
   if('tickm'in e.target.dataset&&!locked)tick(e.target.closest('.row').dataset.p,e.target.closest('.seg').dataset.m,e.target.checked);
 });
+// One finished out of turn moves in front of the current one. Returns its old place, or -1 if it stayed; unmark() puts it back there
+function place(l,m,to){l.splice(l.indexOf(m),1);l.splice(to,0,m)}
+function mark(p,m,on){
+  const l=p.milestones,from=l.indexOf(m),to=l.indexOf(nowM(p)),moved=on&&to>=0&&from>to;
+  m.done=on;m.doneAt=on?Date.now():null;if(moved)place(l,m,to);changed(p);
+  return moved?from:-1;
+}
+function unmark(id,mid,from){
+  const p=P(id),m=p?.milestones.find(m=>m.id===mid);if(!m)return;
+  if(from>=0)place(p.milestones,m,from);mark(p,m,false);
+}
 function tick(id,mid,on){
-  const set=v=>{const p=P(id),m=p?.milestones.find(m=>m.id===mid);if(!m)return;m.done=v;m.doneAt=v?Date.now():null;changed(p);return[p,m]};
+  let from=-1;
+  const set=v=>{const p=P(id),m=p?.milestones.find(m=>m.id===mid);if(!m)return;if(v)from=mark(p,m,true);else unmark(id,mid,from);return[p,m]};
   const x=set(on);if(!x)return;
   setTimeout(()=>{ // long enough to see the tick
     main();if(!kb)$(`.row[data-p="${id}"] :is([data-tickm],.name)`)?.focus({preventScroll:true});
@@ -877,7 +897,7 @@ let kept=null; // also held in memory, for when the browser refuses to store it
 function keepDraft(w){const{t,name,goal,now,due,icon,color,items,draft}=w;kept=w.goal!=null&&filled(w)?{who:who(),t,name,goal,now,due,icon,color,items,draft}:null;try{kept?localStorage.setItem('pacetrack-draft',JSON.stringify(kept)):localStorage.removeItem('pacetrack-draft')}catch{}}
 function dropDraft(){kept=null;try{localStorage.removeItem('pacetrack-draft')}catch{}}
 function readDraft(){let d=kept;try{d=JSON.parse(localStorage.getItem('pacetrack-draft'))||d}catch{}return d&&d.who===who()&&Array.isArray(d.items)?d:null}
-function newTask(){const d=readDraft();go(newGoal(d?{...d,old:true}:{}),d?.t==='review'?'[data-wnew]':'[data-w=goal]')}
+function newTask(){const d=readDraft();go(newGoal(d?{...d,old:true}:{}),d?.t==='review'?'[data-wnew]':'[data-w=name]')}
 addEventListener('pagehide',()=>{if(isNew(V))keepDraft(V)});
 
 D.addEventListener('cancel',e=>{e.preventDefault();if(menuOpen())return hideMenu(true);if(performance.now()-menuAt>80)tryClose()});
@@ -912,7 +932,7 @@ function doAct(a,p,m,b){
   const mq=m?`.mi[data-m="${m.id}"] `:'';
   switch(a){
     case'exp':V.m=V.m===m.id?null:m.id;focus=mq+'.mt';break;
-    case'done':m.done=b.checked;m.doneAt=m.done?Date.now():null;changed(p);focus=mq+'[data-act=done]';
+    case'done':{const from=mark(p,m,b.checked);if(from>=0)toast('Moved in front of the current milestone',()=>{unmark(p.id,m.id,from);render()})}focus=mq+'[data-act=done]';
       if(m.done&&p.status==='active'&&p.milestones.every(x=>x.done)){render(focus);return toast('All milestones are done',()=>{p.status=tab='done';changed(p);close()},'Move to Done')}break;
     case'tick':{const t=m.tasks.find(t=>t.id===b.closest('[data-t]').dataset.t);t.done=b.checked;changed(p);focus=`[data-t="${t.id}"] [data-act=tick]`;break}
     case'delt':{const k=m.tasks.findIndex(t=>t.id===b.closest('[data-t]').dataset.t),[x]=m.tasks.splice(k,1);changed(p);focus='[data-new=task]';
@@ -998,7 +1018,7 @@ D.addEventListener('click',async e=>{
   if(a==='login'){const w=V;V.ai='wait';draw();await fetch('/api/ai/login',{method:'POST'}).catch(()=>{});clearTimeout(poll);return waitLogin(w)}
   if(a==='export'){const u=URL.createObjectURL(new Blob([JSON.stringify(S,null,2)],{type:'application/json'}));Object.assign(document.createElement('a'),{href:u,download:`pacetrack-${new Date().toLocaleDateString('sv')}.json`}).click();setTimeout(()=>URL.revokeObjectURL(u),5000);return}
   if(['ai','self','copy'].includes(a)&&!V.goal.trim()&&!V.name.trim()){V.msg='Write your goal first.';return draw('[data-w=goal]')}
-  if(a==='wreset'){dropDraft();return go(newGoal(),'[data-w=goal]')}
+  if(a==='wreset'){dropDraft();return go(newGoal(),'[data-w=name]')}
   if(a==='next'){if(!V.goal.trim()&&!V.name.trim()){V.msg='Write your goal first.';return draw('[data-w=goal]')}V.msg='';V.t='review';return draw('[data-wnew]')}
   if(a==='wupload')return D.querySelector('[data-file]').click();
   if(a==='wicon'){V.icon=V.icon===b.dataset.k?'':b.dataset.k;return draw(`[data-k="${b.dataset.k}"]`)}
@@ -1008,7 +1028,7 @@ D.addEventListener('click',async e=>{
   if(a==='split'){const l=lines(V.goal);S.projects.push(...l.map((name,k)=>newP({name,color:COLORS[(S.projects.length+k)%COLORS.length]})));tab='active';dropDraft();changed();V=null;render();return toast(`${l.length} projects created`)}
   if(a==='copy'){const w=V;try{await navigator.clipboard.writeText(promptText());if(V!==w)return;V.ai='';V.t='review';V.name||=firstLine();draw('[data-wnew]');toast('Copied. Paste it into an AI chat, then paste the answer into the last field here.')}catch{V.msg='Couldn’t copy.';draw()}return}
   if(a==='self'){clearTimeout(poll);Object.assign(V,{ai:'',msg:'',t:'review',byAI:false});V.name||=firstLine();return draw('[data-wnew]')}
-  if(a==='wback'){stopAI();V.ai=V.msg='';V.t='goal';return draw('[data-w=goal]')}
+  if(a==='wback'){stopAI();V.ai=V.msg='';V.t='goal';return draw(V.pid?'[data-w=goal]':'[data-w=name]')}
   if(a==='wdel'){V.items.splice(i,1);return draw('[data-wnew]')}
   if(a==='save'){
     const rest=lines(V.draft).map(title=>item({title}));
