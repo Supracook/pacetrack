@@ -49,7 +49,7 @@ h1,.m h2,.m .bare.t{font:800 22px/28px Inter,system-ui,sans-serif;letter-spacing
 .tabs [aria-current]{color:var(--fg);font-weight:500;cursor:default}
 .tabs [aria-current]::after{content:"";position:absolute;inset:auto 0 0;height:2px;background:var(--blue)}
 
-.b{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;background:var(--soft);border:1px solid transparent;border-radius:8px;padding:9px 16px;font-weight:500;white-space:nowrap}
+.b{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;background:var(--soft);border:1px solid transparent;border-radius:8px;padding:9px 16px;font-weight:500;white-space:nowrap}a.b{color:inherit;text-decoration:none}
 .b svg{flex:none;margin-left:-3px}
 .b:hover{background:var(--soft2)}
 .b.w{background:var(--blue);color:#fff}.b.w:hover{background:var(--blue2)}
@@ -251,6 +251,14 @@ kbd{font:inherit;color:var(--mute);white-space:nowrap}
 .grip{position:relative;width:24px;height:24px;margin-left:-7px;flex:none;display:grid;place-items:center;color:var(--dim);cursor:grab;touch-action:none}
 .grip::after{content:"";position:absolute;inset:-14px -8px -14px -16px}
 .grip:hover{color:var(--fg)}
+.me{width:40px;height:40px;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center;font-weight:600}
+.me:hover{background:var(--blue2)}.me svg{width:20px;height:20px}
+.mhd{padding:8px 12px 6px}.mhd b{display:block;font-weight:500;overflow-wrap:anywhere}.mhd small{display:block;font-size:13px;color:var(--mute)}
+.pw{position:relative;display:block;margin-top:8px}.pw .in{width:100%;padding-right:68px}
+.pw button{position:absolute;right:4px;top:4px;bottom:4px;padding:0 12px;border-radius:6px;color:var(--mute);font-weight:500}.pw button:hover{color:var(--fg)}
+.f>.pw{font-weight:400}
+.none .b{margin-top:20px}
+.m form .f{padding-top:20px}.m form .err{margin:12px 0 0}.m form .err:empty{margin:0;padding:0}.m form .foot{margin-top:20px}
 .out .bar button,.out .head,.out #nav,.out #days{display:none}
 .login{width:min(460px,100%);margin:9vh auto 0;padding:var(--pad) var(--pad) 0}
 .login .f{padding-top:20px}.login .err:empty{padding:0}.login p{margin:12px 0 0}
@@ -274,7 +282,7 @@ kbd{font:inherit;color:var(--mute);white-space:nowrap}
 <body>
 <header class="bar">
   <div class="logo" role="img" aria-label="Pacetrack"><svg width="78" height="11" viewBox="0 0 78 11" aria-hidden="true"><path d="M2.300 0h2.700L2.700 10.700H0z" fill="currentColor" opacity=".1"/><path d="M6.300 0H9L6.700 10.700H4z" fill="currentColor" opacity=".3"/><path d="M10.300 0H13l-2.300 10.700H8z" fill="currentColor" opacity=".85"/><text transform="translate(13 10.700) skewX(-11)" font-family="Inter" font-weight="800" font-size="14.700" fill="currentColor" stroke="currentColor" stroke-width=".35" textLength="64" lengthAdjust="spacing">Pacetrack</text></svg></div>
-  <button class="b" data-v="account">Settings</button>
+  <div class="acts"><button class="b" data-v="account">Settings</button><button class="me" data-v="me" aria-label="Account" aria-haspopup="menu"></button></div>
 </header>
 <div id="days"></div>
 <section class="panel">
@@ -353,30 +361,82 @@ async function api(path,o){ // same answers as server.js
   return json({state:'missing'}); // AI planning needs Claude on the computer
 }
 function forget(){mine=null;S={rev:0,projects:[]};locked=true;dirty=false;seen=null;if(V){V=null;draw()}}
-function askLogin(msg='',join=false,email=''){out=true;document.body.classList.add('out');if(V){V=null;draw()}
-  $('#list').innerHTML=`<form class="login" ${join?'data-join':''}><h1>Welcome to Pacetrack</h1><div class="tabs">${[['Sign in',!join],['Create account',join]].map(([t,on])=>`<button type="button" ${on?'aria-current="page"':'data-join'}>${t}</button>`).join('')}</div><label class="f"><span>Email</span><input class="in" name="email" type="email" autocomplete="username" value="${esc(email)}" required></label><label class="f"><span>Password</span>${join?'<small>At least 8 characters</small>':''}<input class="in" name="password" type="password" autocomplete="${join?'new':'current'}-password" ${join?'minlength="8"':''} required></label><p class="err" role="alert">${esc(msg)}</p><div class="foot"><button class="b w">${join?'Create account':'Sign in'}</button></div></form>`}
-document.addEventListener('click',e=>{
-  const b=e.target.closest('.login button[data-join]');
-  if(b)askLogin('',!('join'in b.form.dataset),b.form.elements.email.value);
+const HOME=()=>encodeURIComponent(location.origin+location.pathname+(location.search==='?web'?'?web':'')); // where emailed links come back to
+let fresh=null; // the session from a “new password” link; it counts as signed in only once the password is set
+// how: in, join, forgot (ask for a link) or new (choose a new password). extra: {ok: a note that isn't an error, again: offer to resend the confirmation}
+function askLogin(msg='',how='in',email='',{ok,again}={}){
+  out=true;document.body.classList.add('out');hideMenu();if(V){V=null;draw()}
+  const two=how==='in'||how==='join',nu=how==='join'||how==='new';
+  const title={forgot:'Reset your password',new:'Choose a new password'}[how]||'Welcome to Pacetrack',go={in:'Sign in',join:'Create account',forgot:'Email me a link',new:'Save and continue'}[how];
+  $('#list').innerHTML=`<form class="login" data-how="${how}"><h1>${title}</h1>${two?tabsHTML(how,[['in','Sign in'],['join','Create account']],'type="button" data-how'):''}
+    ${how==='new'?'':`<label class="f"><span>Email</span>${how==='forgot'?'<small>We’ll send a link for choosing a new password</small>':''}<input class="in" name="email" type="email" autocomplete="username" value="${esc(email)}" required></label>`}
+    ${how==='forgot'?'':passHTML('password',nu?'New password':'Password',nu)}
+    <p class="${ok?'':'err'}" role="alert">${esc(msg)}</p>
+    <div class="foot">${how==='in'?'<span class="lt"><button type="button" class="b o" data-how="forgot">Forgot password?</button></span>':two?'':'<button type="button" class="b" data-how="in">Back</button>'}${again?'<button type="button" class="b" data-again>Send the email again</button>':''}<button class="b w">${go}</button></div></form>`}
+const passHTML=(name,label,nu)=>`<label class="f"><span>${label}</span>${nu?'<small>At least 8 characters</small>':''}<span class="pw"><input class="in" name="${name}" type="password" autocomplete="${nu?'new':'current'}-password" ${nu?'minlength="8"':''} required><button type="button" data-eye aria-pressed="false">Show</button></span></label>`;
+document.addEventListener('click',async e=>{
+  const eye=e.target.closest('[data-eye]');
+  if(eye){const i=eye.previousElementSibling,on=i.type==='password';i.type=on?'text':'password';eye.textContent=on?'Hide':'Show';eye.setAttribute('aria-pressed',on);return i.focus()}
+  const f=e.target.closest('.login'),b=f&&e.target.closest('button[data-how],button[data-again]');if(!b)return;
+  const email=f.elements.email?.value.trim()||'';
+  if(!('again'in b.dataset)){fresh=null;return askLogin('',b.dataset.how,email)}
+  b.disabled=true;
+  try{await sent(await auth(`resend?redirect_to=${HOME()}`,{type:'signup',email}));if(f.isConnected)askLogin('Sent. Open the link in the email, then sign in.','in',email,{ok:true})}
+  catch(e){f.querySelector('[role=alert]').textContent=why(e);b.disabled=false}
 });
-const WHY={email_not_confirmed:'Open the link we emailed you, then sign in.',user_already_exists:'This email already has an account. Sign in instead.',email_exists:'This email already has an account. Sign in instead.',weak_password:'Choose a stronger password.',signup_disabled:'New accounts are closed right now.',email_address_invalid:'Check the email address.',email_address_not_authorized:'We can’t email this address yet, so the account wasn’t created.'};
+const WHY={email_not_confirmed:'Open the link we emailed you, then sign in.',user_already_exists:'This email already has an account. Sign in instead.',email_exists:'This email already has an account. Sign in instead.',weak_password:'Choose a stronger password.',same_password:'This is already your password. Choose a different one.',signup_disabled:'New accounts are closed right now.',email_address_invalid:'Check the email address.',email_address_not_authorized:'We can’t send email to this address yet.',invalid_credentials:'Wrong email or password.'};
+const why=e=>e instanceof TypeError?'No connection. Try again.':e.message;
+async function sent(r,other='That didn’t work. Try again.'){ // the answer, or an error people can read
+  const d=await r.json().catch(()=>({}));if(r.ok)return d;
+  throw Object.assign(Error(r.status===429?'Too many tries. Wait a while and try again.':r.status>=500?'Supabase isn’t answering. Try again.':WHY[d.error_code]||other),{code:d.error_code});
+}
+const user=(at,body)=>fetch(`${SB.url}/auth/v1/user`,{method:body?'PUT':'GET',headers:{apikey:SB.key,'Content-Type':'application/json',Authorization:`Bearer ${at}`},body:body&&JSON.stringify(body)});
+function enter(d){
+  keepSes(d);if(mine&&ses.uid!==mine)forget(); // never save one person’s change into another’s account
+  letIn();
+}
+function letIn(){out=false;document.body.classList.remove('out');listed='';main();if(dirty)push();else pull()}
 document.addEventListener('submit',async e=>{
   if(!e.target.matches('.login'))return;e.preventDefault();
-  const f=e.target,join='join'in f.dataset,b=f.querySelector('button'),p=f.querySelector('p'),email=f.elements.email.value.trim();if(join&&f.elements.password.value.length<8)return p.textContent='Use at least 8 characters.';
+  const f=e.target,how=f.dataset.how,b=f.querySelector('.b.w'),p=f.querySelector('[role=alert]'),email=f.elements.email?.value.trim()||'',password=f.elements.password?.value;
+  p.className='err';if((how==='join'||how==='new')&&password.length<8)return p.textContent='Use at least 8 characters.';
   b.disabled=true;p.textContent='';
   try{
-    const r=await auth(join?'signup':'token?grant_type=password',{email,password:f.elements.password.value}),d=await r.json().catch(()=>({}));
-    if(!r.ok)throw Error(r.status===429?'Too many tries. Wait a while and try again.':r.status>=500?'Supabase isn’t answering. Try again.':WHY[d.error_code]||(join?'The account wasn’t created. Check the email and password.':'Wrong email or password.'));
-    if(!d.access_token)return askLogin('Check your email and open the link, then sign in.',false,email);
-    keepSes(d);if(mine&&ses.uid!==mine)forget(); // never save one person’s change into another’s account
-    out=false;document.body.classList.remove('out');listed='';
-    if(dirty){main();push()}else pull();
-  }catch(e){p.textContent=e instanceof TypeError?'No connection. Try again.':e.message;b.disabled=false}
+    if(how==='forgot'){
+      await sent(await auth(`recover?redirect_to=${HOME()}`,{email}));
+      return askLogin('If this email has an account, a link is on its way. Open it to choose a new password.','in',email,{ok:true});
+    }
+    if(how==='new'){await sent(await user(fresh.access_token,{password}),'This link has expired. Go back and ask for a new one.');const d=fresh;fresh=null;enter(d);return toast('Your new password is saved')}
+    const d=await sent(await auth(how==='join'?`signup?redirect_to=${HOME()}`:'token?grant_type=password',{email,password}),how==='join'?'The account wasn’t created. Check the email and password.':'Wrong email or password.');
+    if(!d.access_token)return askLogin('Check your email and open the link, then sign in.','in',email,{ok:true,again:true});
+    enter(d);
+  }catch(e){
+    if(e.code==='email_not_confirmed')return askLogin(e.message,'in',email,{again:true});
+    p.textContent=why(e);b.disabled=false}
 });
-async function signOut(){
-  if(dirty||busy){await push();if(dirty||busy)return toast('Your last change isn’t saved yet. Try again in a moment.')}
-  try{await auth('logout?scope=local',{},ses.at)}catch{}
-  dropDraft();keepSes(null);forget();say('');askLogin();
+async function signOut(lose){
+  if(!lose&&(dirty||busy)){await push();if(dirty||busy)return toast('Your last change isn’t saved yet.',()=>signOut(true),'Sign out anyway')}
+  const at=ses?.at;dropDraft();keepSes(null);forget();clearTimeout(timer);say('');TO.hidden=true;askLogin();
+  if(at)auth('logout?scope=local',{},at).catch(()=>{});
+}
+addEventListener('storage',e=>{ // signed in or out in another tab
+  if(!WEB||e.key!==SKEY)return;
+  if(!e.newValue){if(!out&&!dirty&&!busy){ses=null;forget();askLogin()}}
+  else if(out&&!fresh){ses=readSes();if(mine&&ses.uid!==mine)forget();letIn()}
+});
+async function start(){ // a link from an email brings its answer after the #
+  main();const h=new URLSearchParams(location.hash.slice(1));
+  if(WEB&&(h.has('access_token')||h.has('error_code'))){
+    history.replaceState(null,'',location.pathname+location.search);
+    if(h.has('error_code')){const m='This link has expired or was already used.';if(!readSes())return askLogin(m+' Sign in, or ask for a new link.');toast(m)}
+    else try{
+      const d={access_token:h.get('access_token'),refresh_token:h.get('refresh_token'),expires_in:+h.get('expires_in')||3600};
+      d.user=await sent(await user(d.access_token));
+      if(h.get('type')==='recovery'){fresh=d;return askLogin('','new')}
+      keepSes(d);toast('Your email is confirmed');
+    }catch(e){if(!readSes())return askLogin(why(e))}
+  }
+  pull();
 }
 const NOAPP=WEB?'Can’t reach Supabase':'Can’t reach the app';
 
@@ -464,7 +524,7 @@ heart:'M12 20.500C5 15.500 3 12 3 8.500A4.500 4.500 0 0112 7a4.500 4.500 0 019 1
 bolt:'M13 2.500L4.500 14H12l-1 7.500L19.500 10H12z',flag:'M5 21.500V3.500M5 4.500h13l-3 4.500 3 4.500H5',
 chart:'M4 20.500h17M7 17v-5M12 17V5M17 17V9',money:'M12 2.500v19M17 6.500C15.500 5 13.500 4.800 12 4.800c-6 0-6 6.700 0 7.200s6.500 7.200 0 7.200c-2 0-4-.7-5.500-2.200',
 people:'M9 11a4 4 0 100-8 4 4 0 000 8zM2.500 20.500c0-9 13-9 13 0M16 4a3.500 3.500 0 010 6.500M18 14c2.500 1 3.500 3 3.500 6',plane:'M21 3L3 10.500l7 3.500 3.500 7zM10 14l4.500-4.500'};
-const svgI=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICONS[k]}"/></svg>`;
+const svgI=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICONS[k]||'M12 12a4 4 0 100-8 4 4 0 000 8zM4 20.500c0-8 16-8 16 0'}"/></svg>`;
 const isImg=i=>/^data:image\/(png|webp);base64,[\w+/=]+$/.test(i||'');
 const iconHTML=p=>isImg(p.icon)?`<img class="pi" src="${p.icon}" alt="">`:ICONS[p.icon]?`<span class="pi">${svgI(p.icon)}</span>`:'<span class="pi e"></span>';
 function nextHTML(p,now){ // the line under the current milestone
@@ -492,7 +552,8 @@ function main(){
     return h.length?`<button class="${cl}" data-day="${i}" aria-label="${long(x)}: ${h.length} due">${c}<i style="--c:${esc(col(h[0].p))}"></i></button>`:`<div class="${cl}" ${i?'':'aria-current="date"'}>${c}</div>`}).join('');
   const v=visible();
   if(!locked&&listed!==tab){listed=tab;const l=$('#list');l.classList.remove('enter');void l.offsetWidth;l.classList.add('enter');clearTimeout(l.t);l.t=setTimeout(()=>l.classList.remove('enter'),1200)}
-  $('#list').innerHTML=locked?'':v.map(rowHTML).join('')||(tab==='active'?`<div class="none"><b>Nothing in progress</b>Add a task, write its goal, and split it into milestones.</div>`:`<div class="none"><b>No ${tab} projects</b>Open a project and change its status in Details.</div>`);
+  $('.me').innerHTML=WEB&&ses?.email?esc(ses.email[0].toUpperCase()):svgI('user');
+  $('#list').innerHTML=locked?'<div class="none" role="status">Loading your projects…</div>':v.map(rowHTML).join('')||(tab==='active'?`<div class="none"><b>Nothing in progress</b>Add a task, write its goal, and split it into milestones.<div><button class="b w" data-v="goal">Add ${S.projects.length?'a task':'your first task'}</button></div></div>`:`<div class="none"><b>No ${tab} projects</b>Open a project and change its status in Details.</div>`);
   if(!locked)seen=new Set(S.projects.flatMap(p=>p.milestones.filter(m=>m.done).map(m=>m.id)));
 }
 addEventListener('resize',()=>main());
@@ -713,9 +774,25 @@ const VIEWS={
     return `${setHead('keys')}<div class="keys">${set('Right-click','A project or a milestone, to see what you can do with it')}${k.map(([a,b])=>set(a,'',`<kbd>${b}</kbd>`)).join('')}</div>`},
   account(){
     return `${setHead('account')}
-    ${WEB?set('Signed in',esc(ses?.email),'<button class="b" data-a="signout">Sign out</button>'):set('Your projects',V.cloud==='ok'?'Saved in your Supabase, with a copy on this computer':'Stored on this computer')}
+    ${WEB?set('Signed in',esc(ses?.email),'<button class="b" data-a="signout">Sign out</button>')+set('Password','Change the password you sign in with','<button class="b" data-a="pass">Change</button>')+set('Other devices','Sign out everywhere except here','<button class="b" data-a="others">Sign out</button>')
+      :set('Your projects',V.cloud==='ok'?'Saved in your Supabase, with a copy on this computer':'Stored on this computer')+set('Web version','Open your projects on a phone or another computer. You sign in there.',`<a class="b" href="${WEBAPP}" target="_blank" rel="noopener">Open</a>`)}
     ${set('Order of projects','How the list is sorted',`<select class="in" data-sort>${opts([['own','My order'],['due','Next deadline'],['old','Longest untouched']],sort)}</select>`,'label')}
-    ${set('Backup',WEB?'Save all your projects as a file':'A copy is also kept every day, for 30 days','<button class="b" data-a="export">Download a copy</button>')}`},
+    ${set('Backup',WEB?'Save all your projects as a file':'A copy is also kept every day, for 30 days','<button class="b" data-a="export">Download a copy</button>')}
+    ${set('Restore','Bring projects back from a downloaded copy','<input type="file" data-restore accept=".json,application/json" hidden><button class="b" data-a="restore">Choose file</button>')}
+    ${WEB&&V.gone?set('Delete account','Removes your account and every project in it','<button class="b bad" data-a="gone">Delete</button>'):''}`},
+  pass(){
+    return `<h2>Change password</h2><form data-form="pass"><input type="email" autocomplete="username" value="${esc(ses?.email)}" hidden>${passHTML('old','Current password')}${passHTML('password','New password',true)}<p class="err" role="alert"></p>
+    <div class="foot"><button type="button" class="b" data-a="account">Cancel</button><button class="b w">Save password</button></div></form>`},
+  gone(){
+    const n=S.projects.length;
+    return `<h2>Delete your account?</h2><p>This deletes ${esc(ses?.email)} and ${n===1?'its 1 project':`all ${n} projects`} for good. It can’t be undone.</p><form data-form="gone"><label class="f"><span>Type your email to confirm</span><input class="in" name="email" type="email" autocomplete="off" required></label><p class="err" role="alert"></p>
+    <div class="foot"><span class="lt"><button type="button" class="b o" data-a="export">Download a copy first</button></span><button type="button" class="b" data-a="account">Cancel</button><button class="b bad">Delete account</button></div></form>`},
+  restore(){
+    const n=V.list.length,k=V.list.filter(p=>!P(p.id)).length,pr=x=>`${x} project${x===1?'':'s'}`;
+    return `<h2>Restore projects</h2><p>${esc(V.file)} has ${pr(n)}. You have ${pr(S.projects.length)} now.</p>
+    <div class="sec" style="margin-top:20px">${set('Add what’s missing',k?`Adds ${pr(k)} and leaves the rest as they are`:'You already have every project in this copy',`<button class="b" data-a="radd" ${k?'':'disabled'}>Add</button>`)}
+    ${set('Replace everything','Your projects become exactly what is in this copy','<button class="b bad" data-a="rall">Replace</button>')}</div>
+    <div class="foot"><button class="b" data-a="account">Cancel</button></div>`},
   look(){
     const u=k=>`<u class="${k}"><b>Aa</b><b>Aa</b></u>`;
     return `${setHead('look')}
@@ -818,7 +895,8 @@ document.addEventListener('click',e=>{
   if(d.tab){tab=d.tab;main();$(`[data-tab=${tab}]`).focus({preventScroll:true})}
   else if(d.v==='search')go({t:'search',q:''},'[data-q]');
   else if(d.v==='goal')newTask();
-  else if(d.v==='account'){go({t:'account',ai:''});account(V)}
+  else if(d.v==='account')openSet('account');
+  else if(d.v==='me'){if(performance.now()-menuAt<250)return;const q=b.getBoundingClientRect();menu(meCmds(),q.right-240,q.bottom+8)}
   else if(d.day)go({t:'search',day:+d.day});
   else if(d.go){const p=P(d.go);if(p)openP(p,d.gm,'set'in d)}
   else if(b.closest('.row'))openP(P(b.closest('.row').dataset.p),d.m);
@@ -852,6 +930,12 @@ function tick(id,mid,on){
 /* ---------- Commands: one list for the right-click menu, ⌘K and the keyboard ---------- */
 const MAC=/Mac|iPhone|iPad/.test(navigator.platform),MOD=MAC?'⌘':'Ctrl ',ALT=MAC?'⌥':'Alt ';
 const MENU=$('#menu');let kb=null,hot=null,menuAt=0,menuBack=null; // kb: project chosen with the arrow keys, hot: the one under the mouse
+function openSet(t){go({t,ai:''});account(V)}
+const lit=()=>document.documentElement.dataset.theme==='light';
+const themeCmd=()=>({t:`Use the ${lit()?'dark':'light'} theme`,run:()=>setTheme(lit()?'dark':'light')});
+const WEBAPP='https://supracook.github.io/pacetrack/';
+const meCmds=()=>[{head:WEB?ses?.email||'Signed in':'On this computer',sub:WEB?'Signed in':'No account needed here'},'-',{t:'Settings',run:()=>openSet('account')},themeCmd(),{t:'Keyboard shortcuts',k:'?',run:()=>openSet('keys')},
+  '-',...WEB?[{t:'Change password',run:()=>go({t:'pass'},'[name=old]')},{t:'Sign out',run:()=>signOut()}]:[{t:'Open the web version',run:()=>window.open(WEBAPP,'_blank','noopener')}]];
 function setStatus(id,to){
   const p=P(id);if(!p||p.status===to)return;const old=p.status;
   p.status=to;changed(p);if(V)tab=to;if(kb===id&&!V)kb=null;render();
@@ -879,8 +963,8 @@ function projectCmds(p){
     '-',{t:'Delete project',bad:1,run:()=>del(id)}].filter(Boolean);
 }
 const globalCmds=()=>[{t:'Add task',k:'C',run:newTask},...Object.entries(STATUS).map(([k,v])=>({t:`Go to ${v}`,k:`G then ${v[0]}`,run:()=>goTab(k)})),
-  {t:'Settings',run(){go({t:'account',ai:''});account(V)}},{t:`Use the ${document.documentElement.dataset.theme==='light'?'dark':'light'} theme`,run:()=>setTheme(document.documentElement.dataset.theme==='light'?'dark':'light')},{t:'Keyboard shortcuts',k:'?',run:()=>go({t:'keys'})}];
-const cmdHTML=(c,i,sel)=>c==='-'?'<hr>':`<button class="cmd ${c.bad?'bad':''} ${sel?'sel':''}" role="menuitem" data-cmd="${i}" ${sel===undefined?'tabindex="-1"':''}><span>${esc(c.t)}</span>${c.k?`<kbd>${c.k}</kbd>`:''}</button>`;
+  {t:'Settings',run:()=>openSet('account')},themeCmd(),{t:'Keyboard shortcuts',k:'?',run:()=>openSet('keys')},...WEB?[{t:'Change password',run:()=>go({t:'pass'},'[name=old]')},{t:'Sign out',run:()=>signOut()}]:[]];
+const cmdHTML=(c,i,sel)=>c==='-'?'<hr>':c.head?`<div class="mhd"><b>${esc(c.head)}</b><small>${esc(c.sub)}</small></div>`:`<button class="cmd ${c.bad?'bad':''} ${sel?'sel':''}" role="menuitem" data-cmd="${i}" ${sel===undefined?'tabindex="-1"':''}><span>${esc(c.t)}</span>${c.k?`<kbd>${c.k}</kbd>`:''}</button>`;
 const goTab=k=>{if(V)close();tab=k;kb=null;main()};
 function menu(cmds,x,y){
   tip(null);hideMenu();(D.open?D:document.body).append(MENU);menuBack=document.activeElement;
@@ -1046,8 +1130,45 @@ let ask=null,poll=null;
 function stopAI(){ask?.abort();clearTimeout(poll)}
 const promptText=()=>{const ex=V.pid?P(V.pid)?.milestones||[]:V.items.filter(x=>x.title.trim());return `My goal: ${V.goal.trim()||V.name}${V.now?`\nWhere I am now: ${V.now}`:''}${ex.length?`\nI already have: ${ex.map(m=>m.title).join('; ')}`:''}\n\nBreak this goal into 4-8 milestones, in order. Each must be a checkable result, at most 6 words. Return only the list, one per line, with no other text.`};
 const aiState=()=>api('/api/ai').then(r=>r.json()).then(b=>b.state||'login',()=>'missing');
+const rpc=async confirm=>fetch(`${SB.url}/rest/v1/rpc/delete_account`,{method:'POST',headers:{apikey:SB.key,Authorization:`Bearer ${await token()}`,'Content-Type':'application/json'},body:JSON.stringify({confirm})});
+D.addEventListener('submit',async e=>{
+  const f=e.target,k=f.dataset.form;if(!k)return;e.preventDefault();
+  const x=f.elements,p=f.querySelector('.err'),b=f.querySelector('.foot .b:not([type])'),w=V;p.textContent='';
+  if(k==='pass'&&x.password.value.length<8)return p.textContent='Use at least 8 characters.';
+  if(k==='gone'&&x.email.value.trim().toLowerCase()!==ses?.email.toLowerCase())return p.textContent='This isn’t the email of this account.';
+  b.disabled=true;
+  try{
+    if(k==='pass'){ // signing in again proves it's really them
+      const old=ses.at,d=await sent(await auth('token?grant_type=password',{email:ses.email,password:x.old.value}));
+      try{await sent(await user(d.access_token,{password:x.password.value}))}catch(e){auth('logout?scope=local',{},d.access_token).catch(()=>{});throw e}
+      keepSes(d);auth('logout?scope=local',{},old).catch(()=>{});if(V===w)openSet('account');toast('Your new password is saved');
+    }else{
+      if(await sent(await rpc(ses.email))!==true)throw Error('The account wasn’t deleted. Try again.');
+      dropDraft();keepSes(null);forget();clearTimeout(timer);askLogin('Your account and projects are deleted.','in','',{ok:true});
+    }
+  }catch(e){if(e.message==='login')return askLogin();p.textContent=e.code==='invalid_credentials'?'The current password is wrong.':e.message==='cloud'?'Can’t reach Supabase. Try again.':why(e);b.disabled=false}
+});
+
+/* ---------- Restoring a downloaded copy ---------- */
+const MAX=2.8e6,size=l=>new Blob([JSON.stringify(l)]).size; // the database takes up to 3 MB
+function tidy(l){ // a file can hold anything, so only known fields in known shapes get through
+  if(!Array.isArray(l))throw 0;
+  const str=(v,n=20000)=>typeof v==='string'?v.slice(0,n):'',arr=v=>Array.isArray(v)?v.filter(x=>x&&typeof x==='object'):[],day=v=>/^\d{4}-\d\d-\d\d$/.test(v)?v:'',num=(v,d)=>Number.isFinite(v)?v:d,used=new Set;
+  const id=v=>{const k=typeof v==='string'&&/^[\w-]{1,40}$/.test(v)&&!used.has(v)?v:uid();used.add(k);return k};
+  return arr(l).map(p=>({id:id(p.id),name:str(p.name),goal:str(p.goal),due:day(p.due),note:str(p.note),status:Object.hasOwn(STATUS,p.status)?p.status:'active',color:/^#[0-9a-f]{6}$/i.test(p.color)?p.color:COLORS[0],
+    icon:typeof p.icon==='string'&&(Object.hasOwn(ICONS,p.icon)||isImg(p.icon))?p.icon:'',created:num(p.created,Date.now()),touched:num(p.touched,Date.now()),
+    milestones:arr(p.milestones).map(m=>({id:id(m.id),title:str(m.title),due:day(m.due),note:str(m.note),done:m.done===true,doneAt:m.done===true?num(m.doneAt,null):null,tasks:arr(m.tasks).map(t=>({id:id(t.id),text:str(t.text),done:t.done===true}))}))}));
+}
+D.addEventListener('change',async e=>{
+  if(!('restore'in(e.target.dataset||{})))return;const f=e.target.files[0],w=V;e.target.value='';if(!f)return;
+  try{
+    if(f.size>2e7)throw 0;const b=JSON.parse(await f.text()),list=tidy(Array.isArray(b)?b:b.projects);if(!list.length)throw 0;
+    if(V===w)TO.hidden=true,go({t:'restore',list,file:f.name});
+  }catch{toast('This isn’t a Pacetrack copy. Choose the .json file you downloaded here.')}
+});
 async function account(w){
   api('/api/cloud').then(r=>r.json()).then(c=>{if(V===w){V.cloud=c.state;V.cloudErr=c.error;draw()}},()=>{});
+  if(WEB)rpc('').then(r=>{if(r.ok&&V===w){V.gone=true;if(V.t==='account')draw()}},()=>{});
   const s=await aiState();if(V===w&&V.ai!=='wait'){V.ai=s;draw()}}
 async function askAI(){
   V.msg='';V.ai='busy';draw('[data-a=stop]');const w=V;ask=new AbortController();
@@ -1083,6 +1204,16 @@ D.addEventListener('click',async e=>{
   if(a==='theme'){setTheme(b.dataset.k);return draw(`[data-a=theme][data-k=${theme}]`)}
   if(['account','look','links','keys'].includes(a)){V.t=a;if(V.ai===undefined){V.ai='';account(V)}return draw()}
   if(a==='signout')return signOut();
+  if(a==='pass')return go({t:'pass'},'[name=old]');
+  if(a==='gone')return go({t:'gone'},'[name=email]');
+  if(a==='others'){b.disabled=true;try{const r=await auth('logout?scope=others',{},await token());if(!r.ok)throw 0;toast('Signed out on your other devices')}catch(e){if(e.message==='login')return askLogin();toast('That didn’t work. Try again.')}b.disabled=false;return}
+  if(a==='restore')return D.querySelector('[data-restore]').click();
+  if(a==='radd'||a==='rall'){
+    const was=S.projects,add=a==='radd'?V.list.filter(p=>!P(p.id)):V.list;
+    S.projects=a==='radd'?[...was,...add]:add;
+    if(size(S.projects)>MAX){S.projects=was;return toast('That’s too much to keep in one account. Remove some projects first.')}
+    V=null;changed();render();return toast(`${add.length} project${add.length===1?'':'s'} restored`,()=>{S.projects=was;changed();render()});
+  }
   if(a==='login'){const w=V;V.ai='wait';draw();await fetch('/api/ai/login',{method:'POST'}).catch(()=>{});clearTimeout(poll);return waitLogin(w)}
   if(a==='export'){const u=URL.createObjectURL(new Blob([JSON.stringify(S,null,2)],{type:'application/json'}));Object.assign(document.createElement('a'),{href:u,download:`pacetrack-${new Date().toLocaleDateString('sv')}.json`}).click();setTimeout(()=>URL.revokeObjectURL(u),5000);return}
   if(['ai','self','copy'].includes(a)&&!V.goal.trim()&&!V.name.trim()){V.msg='Write your goal first.';return draw('[data-w=goal]')}
@@ -1110,7 +1241,7 @@ D.addEventListener('click',async e=>{
     V=null;render();$(`.row[data-p="${p.id}"]`)?.scrollIntoView({block:'nearest'});$(`.row[data-p="${p.id}"] .name`)?.focus({preventScroll:true});
   }
 });
-main();pull();
+start();
 </script>
 </body>
 </html>

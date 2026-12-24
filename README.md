@@ -16,6 +16,8 @@ Run `node server.js` (or open `start.command`) and go to http://localhost:4747. 
 
 1. Add yourself in Supabase under Authentication → Users, then run `supabase/web-access.sql`.
 2. In `index.html`, set `SB` to your project URL and publishable key (that key is meant to be public).
+3. In Supabase under Authentication → URL Configuration, set the Site URL to the public address. Links in confirmation and password emails return there.
+4. To let people delete their own account, run `supabase/delete-account.sql`. The button in Settings appears once it is installed.
 
 Try it locally at http://localhost:4747/?web.
 
