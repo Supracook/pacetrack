@@ -74,14 +74,38 @@ button.d{color:var(--mute)}button.d:hover,button.d.today{color:var(--fg)}
 
 #list{display:grid;gap:12px;margin-top:20px}
 .row,.none,.login{background:var(--panel);border:1px solid var(--line);border-radius:12px}
-.row{position:relative;padding:22px var(--pad);transition:border-color .15s}
+.row{position:relative;transition:border-color .15s}
 .row:hover{border-color:var(--edge)}
-.top{display:flex;align-items:center;gap:14px}
+.top{position:relative;display:flex;align-items:center;gap:14px;padding:18px var(--pad)}
 .tx{flex:1;min-width:0}
 .name{display:block;font-weight:500;overflow-wrap:anywhere}
 .name::after{content:"";position:absolute;inset:0;border-radius:12px}
-.row:hover .name{text-decoration:underline;text-decoration-color:var(--dim);text-underline-offset:4px}
 .sub{margin:2px 0 0;color:var(--mute);overflow-wrap:anywhere}
+.tag{display:inline-block;margin:0 4px 0 0;padding:1px 7px;border-radius:5px;background:var(--blue);color:#fff;font-size:12px;line-height:18px;font-weight:500;vertical-align:1px}
+.top .b,.top .ic{position:relative;z-index:1}
+.top .ic{width:32px;height:32px}
+.side{display:flex;align-items:center;gap:10px;flex:none}
+.ring{position:relative;width:44px;height:44px;flex:none;display:grid;place-items:center;font-size:12px;line-height:1;font-weight:500;letter-spacing:-.02em}
+.ring svg{position:absolute;inset:0;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke:var(--soft2);stroke-width:4}
+.ring circle+circle{stroke:var(--c);stroke-linecap:round}
+.chev{display:grid;color:var(--mute);transition:transform .35s var(--sp,ease-out)}.chev svg{width:18px;height:18px}
+.row.open .chev{transform:rotate(180deg)}
+.fold{display:grid;grid-template-rows:0fr;visibility:hidden;transition:grid-template-rows .4s var(--sp,ease-out),visibility .4s}
+.row.open .fold{grid-template-rows:1fr;visibility:visible}
+.fold>div{min-height:0;overflow:hidden}
+.fold .bd{margin:0 var(--pad);padding:6px 0 20px;border-top:1px solid var(--line)}
+.det{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:20px 32px;margin-top:18px}
+.det .lb{margin-bottom:8px}
+.det p{margin:0;color:var(--mute);overflow-wrap:anywhere;white-space:pre-line;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.sts label{display:flex;gap:10px;align-items:flex-start;padding:5px 0;cursor:pointer;overflow-wrap:anywhere;min-width:0}
+.sts input{width:18px;height:18px;margin-top:1px;border-radius:5px;background-size:13px}
+.sts .ok{color:var(--dim);text-decoration:line-through}
+.sts small{font-size:14px;color:var(--mute)}
+.facts{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 16px}
+.facts dt{color:var(--mute)}.facts dd{margin:0;overflow-wrap:anywhere}
+.fold .acts{margin-top:20px}
+.rep{display:flex;gap:8px;width:240px}.rep select{flex:1;min-width:0}.rep input{width:76px;flex:none}
 .info{display:flex;gap:4px 24px;white-space:nowrap;flex:none}
 .info span{color:var(--mute);margin-right:6px}
 .late{color:var(--late)}
@@ -272,9 +296,10 @@ kbd{font:inherit;color:var(--mute);white-space:nowrap}
   #days{margin:16px 0 26px}
   .head{padding-bottom:4px}#save{position:absolute;left:0;bottom:-14px}.head .acts{margin-left:auto}
   .tabs{gap:24px}.tabs:has(:nth-child(4)){gap:12px}.themes{gap:10px}.pv u{inset:22% 8%}
-  .top{flex-wrap:wrap}.info{width:100%;flex-wrap:wrap}
+  .top{flex-wrap:wrap;gap:12px;padding:16px var(--pad)}.info{order:1;flex:1 1 60%;flex-wrap:wrap}.side{gap:6px}.top .tx{flex-basis:0}.top>.b{order:2}
+  .det{grid-template-columns:1fr}.rep{width:100%}
   .seg.now{min-width:120px;max-width:180px}
-  .set:has(>.in,>.pal){grid-template-columns:1fr}.set>.in{width:100%}
+  .set:has(>.in,>.pal,>.rep){grid-template-columns:1fr}.set>.in{width:100%}
   .mb{padding-left:0}
 }
 </style>
@@ -493,17 +518,43 @@ const dueText=n=>n<0?`${days(-n)} overdue`:n===0?'Due today':`${days(n)} left`;
 const long=d=>`${d.getDate()} ${ML[d.getMonth()]}${d.getFullYear()===new Date().getFullYear()||Math.abs(d-today())<200*864e5?'':' '+d.getFullYear()}`;
 const nowM=p=>p.milestones.find(m=>!m.done);
 // the project's own deadline, or else the last date among its unfinished milestones
-const deadline=p=>p.due||p.milestones.filter(m=>!m.done&&m.due).map(m=>m.due).sort().at(-1)||'';
-const nearest=p=>Math.min(Infinity,...[p.due,...p.milestones.filter(m=>!m.done).map(m=>m.due)].filter(Boolean).map(left));
+// Repeating tasks: every = d3 (3 days), wd (weekdays), w2 (2 weeks) or m1 (a month); next = the day it comes back
+const REPEAT={d1:'Every day',wd:'Every weekday',d2:'Every 2 days',d3:'Every 3 days',w1:'Every week',w2:'Every 2 weeks',m1:'Every month'};
+const everyText=e=>REPEAT[e]||`Every ${e.slice(1)} days`;
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const isDue=p=>p.status==='active'&&!!p.every&&(!p.next||left(p.next)<=0);
+function after(p){ // the next day it comes back once this round is finished
+  const e=p.every,n=+e.slice(1)||1,t=today();let d=p.next?asDate(p.next):t;
+  if(e[0]==='d'&&d<t)d=t; // "every 3 days" counts from the day it was really done; weeks and months keep their day
+  const on=p.mday||d.getDate();
+  do{
+    const y=d.getFullYear(),m=d.getMonth();
+    if(e==='wd')do d=new Date(d.getFullYear(),d.getMonth(),d.getDate()+1);while([0,6].includes(d.getDay()));
+    else if(e[0]==='m')d=new Date(y,m+n,Math.min(on,new Date(y,m+n+1,0).getDate()));
+    else d=new Date(y,m,d.getDate()+n*(e[0]==='w'?7:1));
+  }while(d<=t);
+  return{next:iso(d),mday:e[0]==='m'?on:0};
+}
+function finishRound(id,undo){ // done for now: the milestones start over and the task steps down until its next day
+  const p=P(id);if(!p?.every)return;
+  const was=structuredClone({milestones:p.milestones,next:p.next,mday:p.mday});
+  Object.assign(p,after(p));
+  for(const m of p.milestones){m.done=false;m.doneAt=null;for(const t of m.tasks)t.done=false}
+  changed(p);render();
+  toast(`“${p.name||'Untitled'}” done. Back on ${long(asDate(p.next))}`,()=>{const q=P(id);if(!q)return;Object.assign(q,was);changed(q);undo?.();render()});
+}
+const percent=p=>isDue(p)||!p.every||doneN(p)?p.milestones.length?Math.round(100*doneN(p)/p.milestones.length):0:100; // a repeating task that isn't due yet is done
+const deadline=p=>p.every?p.next||iso(today()):p.due||p.milestones.filter(m=>!m.done&&m.due).map(m=>m.due).sort().at(-1)||'';
+const nearest=p=>p.every?left(deadline(p)):Math.min(Infinity,...[p.due,...p.milestones.filter(m=>!m.done).map(m=>m.due)].filter(Boolean).map(left));
 const doneN=p=>p.milestones.filter(m=>m.done).length;
 function visible(){
   const a=S.projects.filter(p=>p.status===tab);
   if(sort==='due')a.sort((x,y)=>{const i=nearest(x),j=nearest(y);return i===j?0:i-j});
   if(sort==='old')a.sort((x,y)=>x.touched-y.touched);
-  return a;
+  return a.sort((x,y)=>isDue(y)-isDue(x)); // what repeats today comes first
 }
 function onDay(i){ // everything due i days from today
-  return S.projects.filter(p=>p.status==='active').flatMap(p=>[...(p.due&&left(p.due)===i?[{p,m:null}]:[]),...p.milestones.filter(m=>!m.done&&m.due&&left(m.due)===i).map(m=>({p,m}))]);
+  return S.projects.filter(p=>p.status==='active').flatMap(p=>[...((p.every?Math.max(0,left(deadline(p)))===i:p.due&&left(p.due)===i)?[{p,m:null}]:[]),...p.milestones.filter(m=>!m.done&&m.due&&left(m.due)===i).map(m=>({p,m}))]);
 }
 
 /* ---------- Main screen ---------- */
@@ -527,17 +578,44 @@ people:'M9 11a4 4 0 100-8 4 4 0 000 8zM2.500 20.500c0-9 13-9 13 0M16 4a3.500 3.5
 const svgI=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICONS[k]||'M12 12a4 4 0 100-8 4 4 0 000 8zM4 20.500c0-8 16-8 16 0'}"/></svg>`;
 const isImg=i=>/^data:image\/(png|webp);base64,[\w+/=]+$/.test(i||'');
 const iconHTML=p=>isImg(p.icon)?`<img class="pi" src="${p.icon}" alt="">`:ICONS[p.icon]?`<span class="pi">${svgI(p.icon)}</span>`:'<span class="pi e"></span>';
-function nextHTML(p,now){ // the line under the current milestone
-  if(!now)return p.milestones.length?`<span>Finished:</span> ${p.milestones.length} of ${p.milestones.length}`:'<span>No milestones yet. Open the project to plan them</span>';
-  const t=now.tasks.find(t=>!t.done&&t.text),n=p.milestones.slice(p.milestones.indexOf(now)+1).find(m=>!m.done);
-  return t?`<span>Next step:</span> ${esc(t.text)}`:n?`<span>Next milestone:</span> ${esc(n.title)||'Untitled'}`:'<span>This is the last milestone</span>';
+function nextHTML(p,now){ // the line under the name
+  if(p.every&&!isDue(p)&&!doneN(p))return `<span>Done. Back ${left(p.next)===1?'tomorrow':'on '+long(asDate(p.next))}</span>`;
+  if(now)return `<span>Next milestone:</span> ${esc(now.title)||'Untitled'}`;
+  return p.milestones.length?`<span>Finished:</span> ${p.milestones.length} of ${p.milestones.length}`:p.every?everyText(p.every):'<span>No milestones yet</span>';
+}
+let opened=new Set;try{opened=new Set(JSON.parse(localStorage.getItem('pacetrack-open'))||[])}catch{} // cards that are unfolded
+function fold(id,on=!opened.has(id)){
+  on?opened.add(id):opened.delete(id);
+  try{localStorage.setItem('pacetrack-open',JSON.stringify([...opened].filter(P)))}catch{}
+  const w=$(`.row[data-p="${id}"]`);if(!w)return;
+  w.classList.toggle('open',on);w.querySelector('.fold').inert=!on;w.querySelector('.name').setAttribute('aria-expanded',on);
+}
+const R=20,LEN=2*Math.PI*R;
+const ringHTML=k=>`<div class="ring" role="img" aria-label="${k}% done"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="${R}"/><circle cx="22" cy="22" r="${R}" stroke-dasharray="${LEN}" stroke-dashoffset="${LEN*(1-k/100)}" ${k?'':'visibility="hidden"'}/></svg><span>${k}%</span></div>`;
+const FULL=ICO('M8.500 1.500h4v4M12.500 1.500L8 6M5.500 12.500h-4v-4M1.500 12.500L6 8');
+function detHTML(p,now){
+  const ts=now?.tasks.filter(t=>t.text)||[],i=idle(p);
+  const work=!now?p.milestones.length?'<span class="lb">Everything is done</span><p>Add another milestone, or move the project to Done.</p>':'<span class="lb">No milestones yet</span><p>Split it into milestones to see them on a line here.</p>'
+    :`<span class="lb">${esc(now.title)||'Untitled'}</span>${ts.length?`<div class="sts" data-m="${now.id}">${ts.slice(0,6).map(t=>`<label class="${t.done?'ok':''}"><input type="checkbox" data-tickt="${t.id}" ${t.done?'checked':''}><span>${esc(t.text)}</span></label>`).join('')}${ts.length>6?`<small>and ${ts.length-6} more</small>`:''}</div>`:now.note?`<p>${esc(now.note)}</p>`:'<p>No steps in this milestone</p>'}`;
+  const facts=[p.goal&&['Goal',esc(p.goal.length>140?p.goal.slice(0,140)+'…':p.goal)],p.milestones.length&&['Milestones',`${doneN(p)} of ${p.milestones.length}`],now?.due&&!p.every&&['This one',`<span class="${left(now.due)<0?'late':''}">${dueText(left(now.due))}</span>`],p.every&&['Repeats',everyText(p.every)],['Last change',i<=0?'Today':i===1?'Yesterday':`${days(i)} ago`]].filter(Boolean);
+  return `<div class="det"><div>${work}</div><dl class="facts">${facts.map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl></div>
+    <div class="acts"><button class="b" data-act="full">Open</button><button class="b" data-act="addm">Add a milestone</button></div>`;
 }
 function rowHTML(p,i0){
-  const now=nowM(p),dl=deadline(p),n=dl&&left(dl),i=idle(p),act=p.status==='active';
-  const l=dl&&act?`<div class="${n<0?'late':''}">${dueText(n)}</div>`:act&&i>=STALE?`<div class="late">Untouched for ${days(i)}</div>`:'';
-  return `<article class="row ${kb===p.id?'cur':''}" data-p="${p.id}" style="--c:${esc(col(p))};--i:${i0}">
-    <div class="top"><div class="big s">${iconHTML(p)}</div><div class="tx"><button class="name" data-act="open">${esc(p.name)||'Untitled'}</button><p class="sub">${nextHTML(p,now)}</p></div><div class="info">${l}<div><span>Deadline</span>${dl?long(asDate(dl)):'Not set'}</div></div></div>
-    <div class="segs">${p.milestones.map((m,j)=>m===now?`<div class="seg now" data-m="${m.id}"><input type="checkbox" data-tickm aria-label="Done: ${esc(m.title)||'Untitled'}"><button data-act="ms" data-m="${m.id}" aria-label="${esc(m.title)||'Untitled'}, current">${esc(m.title)||'Untitled'}</button></div>`:`<div class="seg ${m.done?'on':''} ${m.done&&seen&&!seen.has(m.id)?'fresh':''}" style="--j:${j}" data-m="${m.id}"><i></i><input type="checkbox" data-tickm ${m.done?'checked':''} aria-label="Done: ${esc(m.title)||'Untitled'}"><button data-act="ms" data-m="${m.id}" aria-label="${esc(m.title)||'Untitled'}, ${m.done?'done':'not done'}"><small>${esc(m.title)||'Untitled'}</small></button></div>`).join('')||'<span class="seg"><i></i></span>'}</div></article>`;
+  const now=nowM(p),dl=deadline(p),n=dl&&left(dl),i=idle(p),act=p.status==='active',due=isDue(p),op=opened.has(p.id);
+  const daily=p.every==='d1'||p.every==='wd';
+  const l=p.every?due&&n<0&&!daily?`<div class="late">${dueText(n)}</div>`:'':dl&&act?`<div class="${n<0?'late':''}">${dueText(n)}</div>`:act&&i>=STALE?`<div class="late">Untouched for ${days(i)}</div>`:'';
+  const when=p.every?due?`<div><span>Repeats</span>${everyText(p.every)}</div>`:`<div><span>Next</span>${long(asDate(dl))}</div>`:`<div><span>Deadline</span>${dl?long(asDate(dl)):'Not set'}</div>`;
+  return `<article class="row ${kb===p.id?'cur':''} ${op?'open':''}" data-p="${p.id}" style="--c:${esc(col(p))};--i:${i0}">
+    <div class="top"><div class="big s">${iconHTML(p)}</div><div class="tx"><button class="name" data-act="fold" aria-expanded="${op}">${esc(p.name)||'Untitled'}${due?'&ensp;<span class="tag">Today</span>':''}</button><p class="sub">${nextHTML(p,now)}</p></div><div class="info">${l}${when}</div>${due?'<button class="b" data-act="round">Done</button>':''}
+      <div class="side"><button class="ic" data-act="full" aria-label="Open ${esc(p.name)||'Untitled'}" title="Open">${FULL}</button>${ringHTML(percent(p))}<span class="chev">${CHEV}</span></div></div>
+    <div class="fold" ${op?'':'inert'}><div><div class="bd">${p.milestones.length?`<div class="segs">${p.milestones.map((m,j)=>m===now?`<div class="seg now" data-m="${m.id}"><input type="checkbox" data-tickm aria-label="Done: ${esc(m.title)||'Untitled'}"><button data-act="ms" data-m="${m.id}" aria-label="${esc(m.title)||'Untitled'}, current">${esc(m.title)||'Untitled'}</button></div>`:`<div class="seg ${m.done?'on':''} ${m.done&&seen&&!seen.has(m.id)?'fresh':''}" style="--j:${j}" data-m="${m.id}"><i></i><input type="checkbox" data-tickm ${m.done?'checked':''} aria-label="Done: ${esc(m.title)||'Untitled'}"><button data-act="ms" data-m="${m.id}" aria-label="${esc(m.title)||'Untitled'}, ${m.done?'done':'not done'}"><small>${esc(m.title)||'Untitled'}</small></button></div>`).join('')}</div>`:''}${detHTML(p,now)}</div></div></div></article>`;
+}
+let pct=new Map; // percentages last drawn, so a ring turns from where it was
+function rings(){
+  const was=pct;pct=new Map(visible().map(p=>[p.id,percent(p)]));
+  for(const[id,k]of pct){const o=was.get(id);if(o===undefined||o===k||calm.matches)continue;
+    $(`.row[data-p="${id}"] .ring circle+circle`)?.animate([{strokeDashoffset:LEN*(1-o/100),visibility:'visible'},{strokeDashoffset:LEN*(1-k/100),visibility:'visible'}],{duration:600,easing:EASE})}
 }
 let seen=null,listed=''; // what was already on screen, so that only changes are animated
 const calm=matchMedia('(prefers-reduced-motion:reduce)');
@@ -554,12 +632,14 @@ function main(){
   if(!locked&&listed!==tab){listed=tab;const l=$('#list');l.classList.remove('enter');void l.offsetWidth;l.classList.add('enter');clearTimeout(l.t);l.t=setTimeout(()=>l.classList.remove('enter'),1200)}
   $('.me').innerHTML=WEB&&ses?.email?esc(ses.email[0].toUpperCase()):svgI('user');
   $('#list').innerHTML=locked?'<div class="none" role="status">Loading your projects…</div>':v.map(rowHTML).join('')||(tab==='active'?`<div class="none"><b>Nothing in progress</b>Add a task, write its goal, and split it into milestones.<div><button class="b w" data-v="goal">Add ${S.projects.length?'a task':'your first task'}</button></div></div>`:`<div class="none"><b>No ${tab} projects</b>Open a project and change its status in Details.</div>`);
+  if(!locked)rings();
   if(!locked)seen=new Set(S.projects.flatMap(p=>p.milestones.filter(m=>m.done).map(m=>m.id)));
 }
 addEventListener('resize',()=>main());
+let dayWas=+today();setInterval(()=>{if(+today()!==dayWas&&!held){dayWas=+today();main()}},30000); // at midnight, what repeats comes back by itself
 function tip(el){
   if(!el){TIP.hidden=true;return}
-  const h=onDay(+el.dataset.day).map(({p,m})=>`${esc(m?m.title:p.name)}<small>${m?esc(p.name):'Project deadline'}</small>`).join('');
+  const h=onDay(+el.dataset.day).map(({p,m})=>`${esc(m?m.title:p.name)}<small>${m?esc(p.name):p.every?everyText(p.every):'Project deadline'}</small>`).join('');
   TIP.innerHTML=h;TIP.hidden=false;
   const r=el.getBoundingClientRect(),b=TIP.getBoundingClientRect();
   TIP.style.left=Math.max(8,Math.min(innerWidth-b.width-8,r.left+r.width/2-b.width/2))+'px';
@@ -716,6 +796,7 @@ const looks=(x,at,[up,no,ic,co],now)=>set('Upload your logo','Drag and drop an i
 const projHead=(p,now)=>`<div class="hd" style="--c:${esc(col(p))}"><button class="big" data-act="icon" aria-label="Choose a logo or icon" title="Choose a logo or icon">${iconHTML(p)}</button><div><input class="bare t" data-f="name" value="${esc(p.name)}" placeholder="Project name" aria-label="Project name">
     <textarea class="bare g" rows="1" data-f="goal" placeholder="Description" aria-label="Description">${esc(p.goal)}</textarea></div></div>
     ${tabsHTML(now,[['back','Milestones'],['icon','Appearance'],['settings','Details']])}`;
+const repHTML=(x,at)=>{const own=x.every&&!REPEAT[x.every];return `<div class="rep"><select class="in" data-rep aria-label="Repeat">${opts([['','Doesn’t repeat'],...Object.entries(REPEAT),['own','Every … days']],own?'own':x.every||'')}</select>${own?`<input class="in" type="number" min="1" max="365" data-repn value="${+x.every.slice(1)}" aria-label="Days between">`:''}</div>`};
 const DONE='<button class="b w end" data-a="close">Done</button>';
 const setHead=now=>`<h2>Settings</h2>${tabsHTML(now,[['account','Account'],['look','Appearance'],['links','Connections'],['keys','Shortcuts']],'data-a')}`;
 const VIEWS={
@@ -731,7 +812,7 @@ const VIEWS={
         <label class="f"><span>Details</span><textarea class="in" data-f="note">${esc(m.note)}</textarea></label>
         <div class="acts"><button class="b" data-act="mu" ${i?'':'disabled'}>Move up</button><button class="b" data-act="md" ${i<p.milestones.length-1?'':'disabled'}>Move down</button><button class="b" data-act="ins">Insert below</button><button class="b" data-act="own">Turn into a project</button><button class="b bad" data-act="delm">Delete</button></div></div>`}</div>`).join('')}</div>
       <input class="in add" data-new="ms" placeholder="Add a milestone, then press Enter" aria-label="New milestone">
-    <div class="foot"><span class="lt"><button class="b o" data-act="ai">Plan with AI</button></span>${DONE}</div>`},
+    <div class="foot"><span class="lt"><button class="b o" data-act="ai">Plan with AI</button>${isDue(p)?'<button class="b" data-act="round">Done for now</button>':''}</span>${DONE}</div>`},
   icon(){
     const p=P(V.p);
     return `${projHead(p,'icon')}${looks(p,'data-act',['upload','noicon','seticon','color'],col(p))}
@@ -740,7 +821,8 @@ const VIEWS={
     const p=P(V.p),off=sort==='own'?'':'disabled';
     return `${projHead(p,'settings')}
     ${set('Status','Decides which tab the project is in',`<select class="in" data-f="status">${opts(Object.entries(STATUS),p.status)}</select>`,'label')}
-    ${set('Deadline','When the whole project should be finished',date(p.due||'','data-f="due"'),'label')}
+    ${set('Repeat',p.every?'When you finish it, the milestones start over':'It comes back to the top of the list on its day',repHTML(p))}
+    ${p.every?set('Next day','It comes back to the top of the list then',date(p.next||'','data-f="next"'),'label'):set('Deadline','When the whole project should be finished',date(p.due||'','data-f="due"'),'label')}
     ${set('Notes','Links, and where you left off',`<textarea class="in wide" style="width:100%" data-f="note">${esc(p.note)}</textarea>`,'label')}
     ${set('Place in the list',off?'Set the order of projects to “My order” to move it':'You can also drag projects in the list',`<div class="acts"><button class="b" data-act="up" ${off}>Move up</button><button class="b" data-act="down" ${off}>Move down</button></div>`)}
     ${set('Delete project','Removes it with all its milestones','<button class="b bad" data-act="delp">Delete</button>')}
@@ -755,7 +837,8 @@ const VIEWS={
     return `<h2>New project</h2>${newTabs('wback')}
     ${set('Name','The project or the company',`<input class="in" data-w="name" value="${esc(V.name)}" placeholder="${esc(firstLine())}">`,'label')}
     ${set('Goal','What will be ready when this is finished?',`<textarea class="in wide" style="width:100%" data-w="goal">${esc(V.goal)}</textarea>`,'label')}
-    ${set('Deadline','Optional',date(V.due,'data-w="due"'),'label')}
+    ${set('Repeat','It comes back to the top of the list on its day',repHTML(V))}
+    ${V.every?set('First day','When it should come up first',date(V.next,'data-w="next"'),'label'):set('Deadline','Optional',date(V.due,'data-w="due"'),'label')}
     ${looks(V,'data-a',['wupload','wnoicon','wicon','wcolor'],V.color)}${errHTML()}
     <div class="foot"><span class="lt">${V.old?'<button class="b o" data-a="wreset">Start over</button>':''}<button class="b o" data-a="split" ${n>1?'':'hidden'}>Create ${n} projects</button></span><button class="b" data-a="close">Cancel</button><button class="b w end" data-a="next">Next</button></div>`},
   review(){
@@ -770,7 +853,7 @@ const VIEWS={
     return V.day!=null?`<h2>${long(new Date(today().getFullYear(),today().getMonth(),today().getDate()+V.day))}</h2><p>Due on this day</p><div id="res" style="margin-top:16px">${resHTML()}</div>`
     :`<h2>Search</h2><p>${V.ctx&&P(V.ctx)?`Commands for ${esc(P(V.ctx).name)||'Untitled'} and everything else`:'Every project, milestone and note, and every command'}</p><input class="in" style="margin-top:20px" type="search" data-q value="${esc(V.q)}" placeholder="Find a project or run a command" aria-label="Search"><div id="res">${resHTML()}</div>`},
   keys(){
-    const k=[['Search and commands',MOD+'K'],['Search','/'],['Add task','C'],['Next step or save',MOD+'Enter'],['Choose a project','↑ ↓ or J K'],['Open it','Enter'],['Move it up or down',ALT+'↑ ↓'],['Change its status','S'],['Set its deadline','⇧D'],['Go to Active, Paused or Done','G then A, P or D'],['Undo the last change',MOD+'Z'],['Close','Esc']];
+    const k=[['Search and commands',MOD+'K'],['Search','/'],['Add task','C'],['Next step or save',MOD+'Enter'],['Choose a project','↑ ↓ or J K'],['Show or hide its milestones','Space'],['Open it','Enter'],['Move it up or down',ALT+'↑ ↓'],['Change its status','S'],['Set its deadline','⇧D'],['Go to Active, Paused or Done','G then A, P or D'],['Undo the last change',MOD+'Z'],['Close','Esc']];
     return `${setHead('keys')}<div class="keys">${set('Right-click','A project or a milestone, to see what you can do with it')}${k.map(([a,b])=>set(a,'',`<kbd>${b}</kbd>`)).join('')}</div>`},
   account(){
     return `${setHead('account')}
@@ -813,7 +896,7 @@ function aiBox(){
 }
 function resHTML(){
   let r,cx='',cg='',n=0;V.cmds=[];const sel=V.sel||0;
-  if(V.day!=null)r=onDay(V.day).map(({p,m})=>({p,m,s:m?m.title:'Project deadline'}));
+  if(V.day!=null)r=onDay(V.day).map(({p,m})=>({p,m,s:m?m.title:p.every?everyText(p.every):'Project deadline'}));
   else{const k=V.q.trim().toLowerCase(),has=x=>String(x??'').toLowerCase().includes(k);
     r=S.projects.flatMap(p=>{
       if(!k||has(p.name))return[{p,m:null,s:`${STATUS[p.status]} · ${doneN(p)}/${p.milestones.length} milestones`}];
@@ -871,7 +954,7 @@ function toast(text,fn,label='Undo'){
 const lines=s=>s.split(/\r?\n/).map(x=>x.replace(/^\s*(?:[-*•–]|\d+[.)])\s+/,'').trim()).filter(Boolean);
 const newM=title=>({id:uid(),title,due:'',note:'',done:false,doneAt:null,tasks:[]});
 const newP=o=>({id:uid(),name:'',goal:'',due:'',note:'',status:'active',color:COLORS[S.projects.length%COLORS.length],created:Date.now(),touched:Date.now(),milestones:[],...o});
-const newGoal=o=>({t:'goal',name:'',goal:'',now:'',due:'',icon:'',color:COLORS[S.projects.length%COLORS.length],items:[],draft:'',msg:'',ai:'',...o});
+const newGoal=o=>({t:'goal',name:'',goal:'',now:'',due:'',icon:'',color:COLORS[S.projects.length%COLORS.length],items:[],draft:'',msg:'',ai:'',every:'',next:'',...o});
 const item=o=>({id:uid(),detail:'',steps:[],...o});
 function shift(a,i,j){if(i<0||j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]]}
 function addInner(el,items){
@@ -899,9 +982,14 @@ document.addEventListener('click',e=>{
   else if(d.v==='me'){if(performance.now()-menuAt<250)return;const q=b.getBoundingClientRect();menu(meCmds(),q.right-240,q.bottom+8)}
   else if(d.day)go({t:'search',day:+d.day});
   else if(d.go){const p=P(d.go);if(p)openP(p,d.gm,'set'in d)}
-  else if(b.closest('.row'))openP(P(b.closest('.row').dataset.p),d.m);
+  else if(b.closest('.row')){
+    const id=b.closest('.row').dataset.p;
+    if(d.act==='fold')fold(id);else if(d.act==='round')finishRound(id);else if(d.act==='addm')addTo(id);else openP(P(id),d.m)}
 });
 $('#list').addEventListener('change',e=>{ // the current milestone is ticked off right in the list
+  if(e.target.dataset.tickt&&!locked){
+    const p=P(e.target.closest('.row').dataset.p),k=e.target.dataset.tickt,t=p.milestones.flatMap(m=>m.tasks).find(t=>t.id===k);if(!t)return;
+    t.done=e.target.checked;changed(p);main();return $(`[data-tickt="${k}"]`)?.focus({preventScroll:true})}
   if('tickm'in e.target.dataset&&!locked)tick(e.target.closest('.row').dataset.p,e.target.closest('.seg').dataset.m,e.target.checked);
 });
 // One finished out of turn moves in front of the current one. Returns its old place, or -1 if it stayed; unmark() puts it back there
@@ -922,6 +1010,7 @@ function tick(id,mid,on){
   setTimeout(()=>{ // long enough to see the tick
     main();if(!kb)$(`.row[data-p="${id}"] :is([data-tickm],.name)`)?.focus({preventScroll:true});
     if(!on)return;const[p,m]=x;
+    if(p.every&&p.milestones.every(x=>x.done))return finishRound(id,()=>unmark(id,mid,-1));
     if(p.status==='active'&&p.milestones.every(x=>x.done))toast('All milestones are done',()=>setStatus(id,'done'),'Move to Done');
     else toast(`“${m.title||'Untitled'}” done`,()=>{set(false);render()});
   },280);
@@ -947,16 +1036,20 @@ function del(id){
   toast(`“${p.name||'Untitled'}” deleted`,()=>{S.projects.splice(k,0,p);changed();render()});
 }
 function move(id,by){
-  const v=visible(),k=v.findIndex(p=>p.id===id),o=v[k+by];if(sort!=='own'||k<0||!o)return;
+  const v=visible(),k=v.findIndex(p=>p.id===id),o=v[k+by];if(sort!=='own'||k<0||!o||isDue(o)!==isDue(v[k]))return;
   shift(S.projects,S.projects.indexOf(v[k]),S.projects.indexOf(o));changed();main();
 }
 const statusCmds=p=>Object.entries(STATUS).filter(([k])=>k!==p.status).map(([k,v])=>({t:`Move to ${v}`,run:()=>setStatus(p.id,k)}));
+function addTo(id){openP(P(id));const i=D.querySelector('[data-new=ms]');i.focus();i.scrollIntoView({block:'nearest'})}
+const setDay=id=>{openP(P(id),null,true);D.querySelector('[data-f=due],[data-f=next]').focus()};
 function projectCmds(p){
   const id=p.id,now=nowM(p),v=visible(),k=v.indexOf(p),own=sort==='own'&&k>=0;
   return [{t:'Open',k:'Enter',run:()=>openP(P(id))},
     now&&{t:`Complete “${now.title||'Untitled'}”`,run:()=>tick(id,now.id,true)},
-    {t:'Add a milestone',run(){openP(P(id));const i=D.querySelector('[data-new=ms]');i.focus();i.scrollIntoView({block:'nearest'})}},
-    {t:'Set deadline',k:'⇧D',run(){openP(P(id),null,true);D.querySelector('[data-f=due]').focus()}},
+    isDue(p)&&{t:'Done for now',run:()=>finishRound(id)},
+    {t:'Add a milestone',run:()=>addTo(id)},
+    {t:p.every?'Set the next day':'Set deadline',k:'⇧D',run:()=>setDay(id)},
+    {t:p.every?'Change how it repeats':'Repeat',run(){openP(P(id),null,true);D.querySelector('[data-rep]').focus()}},
     {t:'Change logo or icon',run(){openP(P(id));V.t='icon';draw()}},
     '-',...statusCmds(p),
     own&&k>0&&{t:'Move up',k:ALT+'↑',run:()=>move(id,-1)},own&&k<v.length-1&&{t:'Move down',k:ALT+'↓',run:()=>move(id,1)},
@@ -1021,13 +1114,14 @@ addEventListener('keydown',e=>{ // letters are read by position, so they work in
   if(gAt&&performance.now()-gAt<1200){gAt=0;const t={KeyA:'active',KeyP:'paused',KeyD:'done'}[c];if(t){eat();return goTab(t)}}
   if(c==='Slash'){eat();return e.shiftKey?go({t:'keys'}):go({t:'search',q:''},'[data-q]')}
   const p=chosen();
-  if(c==='KeyD'&&e.shiftKey&&p){eat();openP(p,null,true);return D.querySelector('[data-f=due]').focus()}
+  if(c==='KeyD'&&e.shiftKey&&p){eat();return setDay(p.id)}
   if(e.shiftKey)return;
   if(c==='KeyC'){eat();newTask()}
   else if(c==='KeyG')gAt=performance.now();
   else if(c==='ArrowDown'||c==='KeyJ'){eat();step(1)}
   else if(c==='ArrowUp'||c==='KeyK'){eat();step(-1)}
   else if(c==='Enter'&&kb&&p){eat();from=null;openP(p)}
+  else if(c==='Space'&&kb&&p){eat();fold(p.id)}
   else if(c==='Escape'&&kb){eat();kb=null;main()}
   else if(c==='KeyS'&&p){eat();const b=$(`.row[data-p="${p.id}"]`).getBoundingClientRect();menu(statusCmds(p),b.left+24,Math.max(8,b.top)+40)}
 },true);
@@ -1038,7 +1132,7 @@ const who=()=>WEB?ses?.uid||'':'';
 const isNew=w=>w&&!w.pid&&(w.t==='goal'||w.t==='review');
 const filled=w=>!!(w.goal.trim()||w.name.trim()||w.icon||w.items.length||w.draft.trim());
 let kept=null; // also held in memory, for when the browser refuses to store it
-function keepDraft(w){const{t,name,goal,now,due,icon,color,items,draft}=w;kept=w.goal!=null&&filled(w)?{who:who(),t,name,goal,now,due,icon,color,items,draft}:null;try{kept?localStorage.setItem('pacetrack-draft',JSON.stringify(kept)):localStorage.removeItem('pacetrack-draft')}catch{}}
+function keepDraft(w){const{t,name,goal,now,due,icon,color,items,draft,every,next}=w;kept=w.goal!=null&&filled(w)?{who:who(),t,name,goal,now,due,icon,color,items,draft,every,next}:null;try{kept?localStorage.setItem('pacetrack-draft',JSON.stringify(kept)):localStorage.removeItem('pacetrack-draft')}catch{}}
 function dropDraft(){kept=null;try{localStorage.removeItem('pacetrack-draft')}catch{}}
 function readDraft(){let d=kept;try{d=JSON.parse(localStorage.getItem('pacetrack-draft'))||d}catch{}return d&&d.who===who()&&Array.isArray(d.items)?d:null}
 function newTask(){const d=readDraft();go(newGoal(d?{...d,old:true}:{}),d?.t==='review'?'[data-wnew]':'[data-w=name]')}
@@ -1059,9 +1153,15 @@ D.addEventListener('input',e=>{
   if(d.wi){V.items[d.wi].title=el.value;return}
   if('q'in d){V.q=el.value;V.sel=0;$('#res').innerHTML=resHTML();return}
   if('sort'in d){sort=el.value;try{localStorage.sort=sort}catch{}main();return}
+  if('rep'in d||'repn'in d){
+    const x=V.p?P(V.p):V;
+    if('repn'in d){const n=Math.round(+el.value);if(!(n>=1&&n<=365))return;x.every='d'+n}
+    else{x.every=el.value==='own'?'d4':el.value;x.mday=0;if(x.every&&!x.next)x.next=iso(today())}
+    if(V.p){changed(x);main()}
+    if('rep'in d)draw(el.value==='own'?'[data-repn]':'[data-rep]');return}
   if(!d.f)return;
   const p=P(V.p),mid=el.closest('[data-m]')?.dataset.m,m=p.milestones.find(m=>m.id===mid),t=m?.tasks.find(t=>t.id===el.closest('[data-t]')?.dataset.t);
-  (t||m||p)[d.f]=el.value;changed(p);
+  (t||m||p)[d.f]=el.value;if(d.f==='next')p.mday=0;changed(p);
   if(d.f==='status')tab=el.value;
   if(el.type==='date')el.classList.toggle('unset',!el.value);
   if(m)el.closest('.mi').querySelector('.mtt').innerHTML=mtHTML(p,m);
@@ -1075,8 +1175,10 @@ function doAct(a,p,m,b){
   const i=p.milestones.indexOf(m);let focus=null;
   const mq=m?`.mi[data-m="${m.id}"] `:'';
   switch(a){
+    case'round':return finishRound(p.id);
     case'exp':V.m=V.m===m.id?null:m.id;focus=mq+'.mt';break;
     case'done':{const from=mark(p,m,b.checked);if(from>=0)toast('Moved in front of the current milestone',()=>{unmark(p.id,m.id,from);render()})}focus=mq+'[data-act=done]';
+      if(m.done&&p.every&&p.milestones.every(x=>x.done)){const id=p.id,mid=m.id;return finishRound(id,()=>unmark(id,mid,-1))}
       if(m.done&&p.status==='active'&&p.milestones.every(x=>x.done)){render(focus);return toast('All milestones are done',()=>{p.status=tab='done';changed(p);close()},'Move to Done')}break;
     case'tick':{const t=m.tasks.find(t=>t.id===b.closest('[data-t]').dataset.t);t.done=b.checked;changed(p);focus=`[data-t="${t.id}"] [data-act=tick]`;break}
     case'delt':{const k=m.tasks.findIndex(t=>t.id===b.closest('[data-t]').dataset.t),[x]=m.tasks.splice(k,1);changed(p);focus='[data-new=task]';
@@ -1094,7 +1196,7 @@ function doAct(a,p,m,b){
     case'back':V.t='project';break;
     case'color':p.color=b.dataset.c;changed(p);focus=`[data-c="${p.color}"]`;break;
     case'up':case'down':{const v=visible(),k=v.indexOf(p),o=v[k+(a==='up'?-1:1)];
-      if(o){shift(S.projects,S.projects.indexOf(p),S.projects.indexOf(o));changed()}focus=`[data-act=${a}]`;break}
+      if(o&&isDue(o)===isDue(p)){shift(S.projects,S.projects.indexOf(p),S.projects.indexOf(o));changed()}focus=`[data-act=${a}]`;break}
     case'own':{ // a milestone that grew too big becomes a project; its steps become milestones
       const n=newP({name:m.title,goal:m.note,due:m.due,icon:p.icon||'',color:col(p),milestones:m.tasks.filter(t=>t.text.trim()).map(t=>({...newM(t.text),done:t.done,doneAt:t.done?Date.now():null}))}),pid=p.id;
       p.milestones.splice(i,1);S.projects.splice(S.projects.indexOf(p)+1,0,n);changed(p);openP(n);
@@ -1155,7 +1257,7 @@ function tidy(l){ // a file can hold anything, so only known fields in known sha
   if(!Array.isArray(l))throw 0;
   const str=(v,n=20000)=>typeof v==='string'?v.slice(0,n):'',arr=v=>Array.isArray(v)?v.filter(x=>x&&typeof x==='object'):[],day=v=>/^\d{4}-\d\d-\d\d$/.test(v)?v:'',num=(v,d)=>Number.isFinite(v)?v:d,used=new Set;
   const id=v=>{const k=typeof v==='string'&&/^[\w-]{1,40}$/.test(v)&&!used.has(v)?v:uid();used.add(k);return k};
-  return arr(l).map(p=>({id:id(p.id),name:str(p.name),goal:str(p.goal),due:day(p.due),note:str(p.note),status:Object.hasOwn(STATUS,p.status)?p.status:'active',color:/^#[0-9a-f]{6}$/i.test(p.color)?p.color:COLORS[0],
+  return arr(l).map(p=>({id:id(p.id),name:str(p.name),goal:str(p.goal),due:day(p.due),every:/^(d[1-9]\d{0,2}|wd|w[12]|m1)$/.test(p.every)?p.every:'',next:day(p.next),mday:Number.isInteger(p.mday)&&p.mday>0&&p.mday<32?p.mday:0,note:str(p.note),status:Object.hasOwn(STATUS,p.status)?p.status:'active',color:/^#[0-9a-f]{6}$/i.test(p.color)?p.color:COLORS[0],
     icon:typeof p.icon==='string'&&(Object.hasOwn(ICONS,p.icon)||isImg(p.icon))?p.icon:'',created:num(p.created,Date.now()),touched:num(p.touched,Date.now()),
     milestones:arr(p.milestones).map(m=>({id:id(m.id),title:str(m.title),due:day(m.due),note:str(m.note),done:m.done===true,doneAt:m.done===true?num(m.doneAt,null):null,tasks:arr(m.tasks).map(t=>({id:id(t.id),text:str(t.text),done:t.done===true}))}))}));
 }
@@ -1224,7 +1326,7 @@ D.addEventListener('click',async e=>{
   if(a==='wnoicon'){V.icon='';return draw('[data-a=wupload]')}
   if(a==='wcolor'){V.color=b.dataset.c;return draw(`[data-c="${V.color}"]`)}
   if(a==='ai')return askAI();
-  if(a==='split'){const l=lines(V.goal);S.projects.push(...l.map((name,k)=>newP({name,color:COLORS[(S.projects.length+k)%COLORS.length]})));tab='active';dropDraft();changed();V=null;render();return toast(`${l.length} projects created`)}
+  if(a==='split'){const l=lines(V.goal);S.projects.push(...l.map((name,k)=>newP({name,color:COLORS[(S.projects.length+k)%COLORS.length],...V.every&&{every:V.every,next:V.next||iso(today())}})));tab='active';dropDraft();changed();V=null;render();return toast(`${l.length} projects created`)}
   if(a==='copy'){const w=V;try{await navigator.clipboard.writeText(promptText());if(V!==w)return;V.ai='';V.t='review';V.name||=firstLine();draw('[data-wnew]');toast('Copied. Paste it into an AI chat, then paste the answer into the last field here.')}catch{V.msg='Couldn’t copy.';draw()}return}
   if(a==='self'){clearTimeout(poll);Object.assign(V,{ai:'',msg:'',t:'review',byAI:false});V.name||=firstLine();return draw('[data-wnew]')}
   if(a==='wback'){stopAI();V.ai=V.msg='';V.t='goal';return draw(V.pid?'[data-w=goal]':'[data-w=name]')}
@@ -1234,7 +1336,7 @@ D.addEventListener('click',async e=>{
     const ms=[...V.items,...rest].filter(x=>x.title.trim()).map(x=>({...newM(x.title.trim()),note:x.detail,tasks:x.steps.map(text=>({id:uid(),text,done:false}))}));
     const w=V;let p=w.pid&&P(w.pid);
     if(w.pid&&!p){close();return toast('This project was already deleted.')}
-    if(!p){p=newP({name:w.name.trim()||firstLine(),due:w.due,icon:w.icon,color:w.color});S.projects.push(p);tab='active';dropDraft()}
+    if(!p){p=newP({name:w.name.trim()||firstLine(),due:w.every?'':w.due,icon:w.icon,color:w.color,...w.every&&{every:w.every,next:w.next||iso(today())}});S.projects.push(p);opened.add(p.id);tab='active';dropDraft()}
     p.goal=w.goal.trim();if(w.now.trim())p.note=[p.note,w.now.trim()].filter(Boolean).join('\n\n');
     p.milestones.push(...ms);changed(p);
     if(w.pid){V={t:'project',p:p.id,m:null};return render()}
